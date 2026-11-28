@@ -36,6 +36,8 @@ export interface WinrateInput {
   comfortTables?: number;
   /** Puntos extra de habilidad efectiva (HUD, software) */
   skillBonus?: number;
+  /** Multiplicador del rake (patrocinio de la sala: pagas menos) */
+  rakeMult?: number;
 }
 
 export interface WinrateBreakdown {
@@ -71,7 +73,8 @@ export function expectedWinrate(input: WinrateInput): WinrateBreakdown {
   const edge = effectiveSkill - lim.difficulty;
   const grossWR = C.WR_SCALE * Math.tanh(edge / C.WR_SOFTNESS);
   const tiltPenalty = input.tilt * C.TILT_WR_PENALTY;
-  const netWR = grossWR - lim.rake - tiltPenalty;
+  const rake = lim.rake * (input.rakeMult ?? 1);
+  const netWR = grossWR - rake - tiltPenalty;
   return {
     skill,
     skillBonus,
@@ -81,7 +84,7 @@ export function expectedWinrate(input: WinrateInput): WinrateBreakdown {
     difficulty: lim.difficulty,
     edge,
     grossWR,
-    rake: lim.rake,
+    rake,
     tiltPenalty,
     netWR,
   };
@@ -109,6 +112,7 @@ export interface SessionInput {
   tilt: number;
   /** Downswing de la carrera (para los eventos de 10/20/30 buy-ins) */
   downswing: DownswingState;
+  rakeMult?: number;
 }
 
 export interface SessionSim {
@@ -198,6 +202,7 @@ export function simulateSession(rng: Rng, input: SessionInput): SessionSim {
       tilt,
       comfortTables: input.comfortTables,
       skillBonus: input.skillBonus,
+      rakeMult: input.rakeMult,
     });
   const startWR = wrNow().netWR;
 
@@ -293,7 +298,7 @@ export function simulateSession(rng: Rng, input: SessionInput): SessionSim {
     netBB: net,
     sdBB: net - nsd,
     nsdBB: nsd,
-    rakeBB: (lim.rake * played) / 100,
+    rakeBB: (lim.rake * (input.rakeMult ?? 1) * played) / 100,
     curveEur,
     curve: downsample(full, C.CURVE_SAMPLES_PER_SESSION),
     cumTrace,

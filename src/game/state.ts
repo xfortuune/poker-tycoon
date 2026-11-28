@@ -1,5 +1,6 @@
 import * as C from './config';
 import { newCoachingState } from './coaching';
+import { newSponsorState, newStakingState } from './contracts';
 import { randomSeed } from './rng';
 import { newSchoolState } from './school';
 import { newStreamState } from './streaming';
@@ -29,6 +30,15 @@ export function newGame(seed: number = randomSeed()): GameState {
     stream: newStreamState(),
     coaching: newCoachingState(),
     school: newSchoolState(),
+    sponsor: newSponsorState(),
+    staking: newStakingState(),
+    pendingEvent: null,
+    eventHistory: {},
+    perks: [],
+    achievements: {},
+    finished: false,
+    freePlay: false,
+    tutorial: 0,
     rakeHistory: [],
     limitStats: {},
     sessions: [],

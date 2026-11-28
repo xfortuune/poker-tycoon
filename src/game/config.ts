@@ -266,7 +266,7 @@ export const WEEK_DURATION_MS = 4000;
 // ── Guardado ────────────────────────────────────────────────
 export const SAVE_SLOTS = 3;
 export const SAVE_KEY_PREFIX = 'poker-tycoon-slot-';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 // ── Fama ────────────────────────────────────────────────────
 /** fama = 8·log10(1+seguidores) + 4·(índice del límite máximo + 1) + 0,15·reputación + bonus escuela */
@@ -405,3 +405,57 @@ export const COURSE_SALES_PER_FOLLOWER = 0.00005;
 export const COURSE_HALF_LIFE_WEEKS = 26;
 export const COURSE_MIN_NOVELTY = 0.1;
 export const COURSE_PLATFORM_FEE = 0.1;
+
+// ── Eventos aleatorios ──────────────────────────────────────
+/** Probabilidad de que ocurra un evento al terminar una semana */
+export const EVENT_CHANCE = 0.14;
+/** Semanas sin eventos al empezar (deja jugar el tutorial tranquilo) */
+export const EVENT_GRACE_WEEKS = 4;
+
+// ── Patrocinio de la sala (Ases Pixel Poker) ────────────────
+export const ROOM_SPONSOR_MIN_FOLLOWERS = 10_000;
+/** Sueldo mensual = 0,04 € por seguidor */
+export const ROOM_SPONSOR_SALARY_PER_FOLLOWER = 0.04;
+/** Pagas este % del rake normal */
+export const ROOM_SPONSOR_RAKE_MULT = 0.75;
+/** Horas de directo al mes que exige el contrato */
+export const ROOM_SPONSOR_HOURS_PER_MONTH = 40;
+export const ROOM_SPONSOR_MONTHS = 12;
+/** Con este número de avisos te rescinden el contrato */
+export const ROOM_SPONSOR_MAX_STRIKES = 2;
+/** Semanas hasta que te vuelven a ofrecer contrato si lo rechazas */
+export const ROOM_SPONSOR_REOFFER_WEEKS = 26;
+
+// ── Staking ─────────────────────────────────────────────────
+/** Manos y winrate positivo para que un backer se fije en ti */
+export const STAKING_MIN_HANDS = 30_000;
+/** El backer te pone este número de buy-ins del límite acordado */
+export const STAKING_BUYINS = 50;
+/** Parte de los beneficios para ti (el resto, para el backer) */
+export const STAKING_PLAYER_SHARE = 0.5;
+export const STAKING_REOFFER_WEEKS = 13;
+
+// ── Final de partida ────────────────────────────────────────
+/** Puntuación final */
+export const SCORE_BANKROLL = 100; // · log10(1 + bankroll/100)
+export const SCORE_PER_LIMIT = 40; // · (índice del límite máximo + 1)
+export const SCORE_FOLLOWERS = 60; // · log10(1 + seguidores)
+export const SCORE_SCHOOL_OPEN = 100;
+export const SCORE_PER_MEMBER = 0.2;
+export const SCORE_SCHOOL_MEMBERS_MAX = 200;
+export const SCORE_PER_COURSE = 10;
+export const SCORE_PER_ACHIEVEMENT = 10;
+export const FINAL_TITLES = [
+  { min: 0, title: 'Recreacional', desc: 'El póker fue un hobby divertido.' },
+  { min: 250, title: 'Grinder de micros', desc: 'Muchas horas en las mesas pequeñas.' },
+  { min: 500, title: 'Grinder', desc: 'Vives del póker, que no es poco.' },
+  { min: 800, title: 'Regular de mid stakes', desc: 'Un reg temido en NL100–NL200.' },
+  { min: 1100, title: 'Regular de high stakes', desc: 'Juegas con los mejores.' },
+  { min: 1400, title: 'Pro de élite', desc: 'Todo el mundo conoce tu nombre.' },
+  { min: 1700, title: 'Leyenda del póker', desc: 'Tu historia se cuenta en todos los foros.' },
+] as const;
+
+// ── Mejoras de vida conseguidas en eventos ──────────────────
+export const PERKS: Record<string, { name: string; monthly: number; energyRecovery: number }> = {
+  gimnasio: { name: 'Gimnasio', monthly: 40, energyRecovery: 4 },
+};

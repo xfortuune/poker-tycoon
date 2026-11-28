@@ -117,6 +117,22 @@ export interface GameState {
   stream: StreamState;
   coaching: CoachingState;
   school: SchoolState;
+  sponsor: SponsorState;
+  staking: StakingState;
+  /** Evento aleatorio pendiente de decisión */
+  pendingEvent: PendingEvent | null;
+  /** Última semana en que salió cada evento */
+  eventHistory: Record<string, number>;
+  /** Mejoras de vida conseguidas en eventos (gimnasio…) */
+  perks: string[];
+  /** Logros desbloqueados (id → semana) */
+  achievements: Record<string, number>;
+  /** La partida llegó a los 10 años */
+  finished: boolean;
+  /** Sigues jugando después del final */
+  freePlay: boolean;
+  /** Paso del tutorial (−1 = terminado) */
+  tutorial: number;
   /** Rake pagado (€) en las últimas semanas, para el nivel VIP */
   rakeHistory: number[];
   limitStats: Partial<Record<LimitId, LimitStats>>;
@@ -173,6 +189,16 @@ export interface WeekResult {
   school?: SchoolOutcome;
   /** Fama antes y después */
   fameDelta: number;
+  /** Evento que ha salido al terminar la semana */
+  event?: PendingEvent;
+  /** Logros desbloqueados esta semana */
+  achievements: string[];
+  /** Reparto del staking a final de mes */
+  staking?: StakingSettlement;
+  /** Sueldo del patrocinio cobrado este mes */
+  sponsorSalary?: number;
+  /** Esta semana termina la partida (10 años) */
+  gameOver?: boolean;
   /** Gastos del mes, si esta semana tocaba pagarlos */
   expenses?: ExpensesBreakdown;
   busted: boolean;
@@ -262,4 +288,47 @@ export interface SchoolOutcome {
   courseSales: number;
   courseEur: number;
   totalEur: number;
+}
+
+export interface PendingEvent {
+  id: string;
+  week: number;
+  /** Cantidad fijada al salir el evento (coste, préstamo…) */
+  amount: number;
+}
+
+export interface SponsorState {
+  active: boolean;
+  monthlySalary: number;
+  monthsLeft: number;
+  hoursThisMonth: number;
+  strikes: number;
+  /** Semana de la última oferta (para no repetirla) */
+  lastOfferWeek: number;
+  totalEarned: number;
+}
+
+export interface StakingState {
+  active: boolean;
+  limit: LimitId;
+  /** Bankroll del backer para el límite acordado */
+  bank: number;
+  /** Bankroll inicial que el backer repone cada mes */
+  initialBank: number;
+  playerShare: number;
+  /** Resultado del mes en curso con el dinero del backer */
+  monthPnl: number;
+  /** Pérdidas que hay que recuperar antes de cobrar */
+  makeup: number;
+  paidToPlayer: number;
+  paidToBacker: number;
+  lastOfferWeek: number;
+}
+
+export interface StakingSettlement {
+  monthPnl: number;
+  makeupBefore: number;
+  makeupAfter: number;
+  toPlayer: number;
+  toBacker: number;
 }

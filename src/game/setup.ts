@@ -58,9 +58,13 @@ export function setupEffects(setup: Setup): SetupEffects {
   return e;
 }
 
-export function monthlyExpenses(state: Pick<GameState, 'home' | 'setup'> & { school?: SchoolState }): ExpensesBreakdown {
+export function monthlyExpenses(
+  state: Pick<GameState, 'home' | 'setup'> & { school?: SchoolState; perks?: string[] },
+): ExpensesBreakdown {
   const h = getHome(state.home);
-  const subscriptions = C.UPGRADE_CATEGORIES.reduce((a, { id }) => a + currentItem(state.setup, id).monthly, 0);
+  const subscriptions =
+    C.UPGRADE_CATEGORIES.reduce((a, { id }) => a + currentItem(state.setup, id).monthly, 0) +
+    (state.perks ?? []).reduce((a, p) => a + (C.PERKS[p]?.monthly ?? 0), 0);
   const school = state.school ? monthlySchoolCosts(state.school) : 0;
   return {
     rent: h.rent,
@@ -83,8 +87,9 @@ export function isMonthEnd(week: number): boolean {
 }
 
 /** Energía que recuperas cada semana sin contar la acción */
-export function weeklyRecovery(state: Pick<GameState, 'home' | 'setup' | 'moral'>): number {
+export function weeklyRecovery(state: Pick<GameState, 'home' | 'setup' | 'moral'> & { perks?: string[] }): number {
   return (
+    (state.perks ?? []).reduce((a, p) => a + (C.PERKS[p]?.energyRecovery ?? 0), 0) +
     C.WEEKLY_ENERGY_RECOVERY +
     getHome(state.home).energyRecovery +
     setupEffects(state.setup).energyRecovery +

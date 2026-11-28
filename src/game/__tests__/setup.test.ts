@@ -13,6 +13,7 @@ import {
 import { newGame } from '../state';
 import type { GameState } from '../types';
 import { runWeek, studyGainFor, validateAction } from '../week';
+import { skipEvent } from './helpers';
 
 const rich = (): GameState => ({ ...newGame(1), bankroll: 20_000 });
 
@@ -84,7 +85,7 @@ describe('viviendas y gastos', () => {
     for (let w = 0; w < C.WEEKS_PER_YEAR; w++) {
       const r = runWeek(g, { type: 'rest' });
       paid += r.expenses?.total ?? 0;
-      g = r.after;
+      g = skipEvent(r.after);
     }
     const monthly = monthlyExpenses(g).total;
     expect(paid).toBeCloseTo(monthly * 12, 6);
@@ -103,7 +104,7 @@ describe('viviendas y gastos', () => {
 
   it('la moral tiende a la de tu vivienda', () => {
     let g = { ...moveHome({ ...rich(), bankroll: 200_000 }, 'atico'), moral: 10 };
-    for (let w = 0; w < 20; w++) g = runWeek(g, { type: 'study', topic: 'mental', hours: 10 }).after;
+    for (let w = 0; w < 20; w++) g = skipEvent(runWeek(g, { type: 'study', topic: 'mental', hours: 10 }).after);
     expect(g.moral).toBeGreaterThan(80);
   });
 

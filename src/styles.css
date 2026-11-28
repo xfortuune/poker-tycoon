@@ -1137,3 +1137,135 @@ h3 {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Fase 4: eventos, logros, final y tutorial ─────────── */
+.event-text {
+  margin-top: 0;
+}
+.event-options {
+  display: grid;
+  gap: 8px;
+}
+.event-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  font-size: 10px;
+}
+.event-option small {
+  font-family: var(--font-text);
+  font-size: 12px;
+  color: var(--c-muted);
+}
+.event-option.primary small {
+  color: #d7f5e3;
+}
+.event-option:disabled {
+  opacity: 0.5;
+}
+.ach-progress {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.ach {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: #0006;
+  border: 2px solid var(--c-wood);
+  opacity: 0.55;
+}
+.ach.on {
+  opacity: 1;
+  border-color: var(--c-gold);
+  background: #e8c54714;
+}
+.ach > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ach-icon {
+  font-size: 24px;
+}
+.ach-unlocked {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--c-gold);
+  background: #e8c5471a;
+}
+.final {
+  text-align: center;
+  margin-bottom: 14px;
+}
+.final-suit {
+  font-size: 40px;
+  color: var(--c-gold);
+}
+.final-title {
+  font-size: clamp(18px, 4vw, 28px);
+  color: var(--c-gold);
+  text-shadow: 3px 3px 0 var(--c-wood);
+  margin: 6px 0;
+}
+.tutorial {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 32px));
+  padding: 12px 14px;
+  z-index: 15;
+  border-color: var(--c-gold);
+  animation: pop 0.2s steps(3);
+}
+.tutorial p {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.tutorial-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.tutorial-foot .muted {
+  margin-right: auto;
+}
+.tut-highlight {
+  position: relative;
+  z-index: 5;
+  outline: 3px solid var(--c-gold);
+  outline-offset: 3px;
+  animation: tut-pulse 1s steps(2) infinite;
+}
+@keyframes tut-pulse {
+  50% {
+    outline-color: transparent;
+  }
+}
+@media (max-width: 760px) {
+  .tutorial {
+    bottom: auto;
+    top: 8px;
+  }
+}
+.panels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 760px) {
+  .panels {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

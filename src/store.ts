@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import * as C from './game/config';
 import type { HomeId, UpgradeCategory } from './game/config';
+import { getAchievement, unlockAchievements } from './game/achievements';
+import { resolveEvent } from './game/events';
 import { buyUpgrade, getHome, moveHome } from './game/setup';
 import { deleteSlot, deserialize, listSlots, saveToSlot, serialize, type SlotInfo } from './game/save';
 import { newGame } from './game/state';
@@ -19,6 +21,8 @@ export type ModalId =
   | 'shop'
   | 'streaming'
   | 'school'
+  | 'contracts'
+  | 'achievements'
   | null;
 export type Speed = 1 | 2 | 4;
 
@@ -66,6 +70,11 @@ interface Store {
   setSpeed(s: Speed): void;
   togglePause(): void;
   closeSummary(): void;
+  /** Elige una opción del evento pendiente */
+  chooseEvent(index: number): void;
+  setTutorial(step: number): void;
+  /** Tras el final, seguir jugando sin puntuación */
+  continueFreePlay(): void;
   toast(text: string, kind?: Toast['kind']): void;
   dismissToast(id: number): void;
 }
@@ -176,6 +185,10 @@ export const useStore = create<Store>((set, get) => ({
     const r = running.result;
     for (const ev of r.play?.events.slice(running.shownEvents) ?? []) get().toast(ev.text, ev.kind === 'herocall' ? 'good' : 'bad');
     set({ game: r.after, running: null, summary: r });
+    for (const id of r.achievements) {
+      const a = getAchievement(id);
+      if (a) get().toast(`🏆 Logro: ${a.name}`, 'good');
+    }
     get().saveNow();
     for (const m of r.messages) get().toast(m, r.busted ? 'bad' : 'info');
     const sug = suggestLimit(r.after);
@@ -188,10 +201,12 @@ export const useStore = create<Store>((set, get) => ({
     if (!game || running) return;
     try {
       const next = buyUpgrade(game, cat);
+      const unlocked = unlockAchievements(next);
       const item = C.UPGRADES[cat][next.setup[cat]];
       set({ game: next });
       get().saveNow();
       get().toast(`Has comprado: ${item.name}.`, 'good');
+      for (const id of unlocked) get().toast(`🏆 Logro: ${getAchievement(id)?.name}`, 'good');
     } catch (e) {
       get().toast((e as Error).message, 'bad');
     }
@@ -201,7 +216,10 @@ export const useStore = create<Store>((set, get) => ({
     const { game, running } = get();
     if (!game || running) return;
     try {
-      set({ game: fn(game) });
+      const next = fn(game);
+      const unlocked = unlockAchievements(next);
+      set({ game: next });
+      for (const id of unlocked) get().toast(`🏆 Logro: ${getAchievement(id)?.name}`, 'good');
       get().saveNow();
       if (okMsg) get().toast(okMsg, 'good');
     } catch (e) {
@@ -214,9 +232,11 @@ export const useStore = create<Store>((set, get) => ({
     if (!game || running) return;
     try {
       const next = moveHome(game, home);
+      const unlocked = unlockAchievements(next);
       set({ game: next });
       get().saveNow();
       get().toast(`¡Te has mudado! Nueva casa: ${getHome(home).name}.`, 'good');
+      for (const id of unlocked) get().toast(`🏆 Logro: ${getAchievement(id)?.name}`, 'good');
     } catch (e) {
       get().toast((e as Error).message, 'bad');
     }
@@ -228,6 +248,37 @@ export const useStore = create<Store>((set, get) => ({
 
   togglePause() {
     set({ paused: !get().paused });
+  },
+
+  chooseEvent(index) {
+    const { game } = get();
+    if (!game?.pendingEvent) return;
+    try {
+      const out = resolveEvent(game, index);
+      const next = out.state;
+      const unlocked = unlockAchievements(next);
+      set({ game: next });
+      get().saveNow();
+      if (out.message) get().toast(out.message, out.kind);
+      for (const id of unlocked) get().toast(`🏆 Logro: ${getAchievement(id)?.name}`, 'good');
+      if (out.followUp) get().doAction(out.followUp);
+    } catch (e) {
+      get().toast((e as Error).message, 'bad');
+    }
+  },
+
+  setTutorial(step) {
+    const { game } = get();
+    if (!game) return;
+    set({ game: { ...game, tutorial: step } });
+    get().saveNow();
+  },
+
+  continueFreePlay() {
+    const { game } = get();
+    if (!game) return;
+    set({ game: { ...game, freePlay: true } });
+    get().saveNow();
   },
 
   closeSummary() {

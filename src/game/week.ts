@@ -1,5 +1,8 @@
 import * as C from './config';
+import { isGameOverWeek, unlockAchievements } from './achievements';
 import { applyCoachWeek, coachMissing, coachUnlocked } from './coaching';
+import { applySponsorMonth, applyStakingMonth, isStakedLimit, rakeMultFor } from './contracts';
+import { rollEvent } from './events';
 import { Rng } from './rng';
 import { applySchoolWeek } from './school';
 import { applyIdleStreamWeek, applyStreamWeek, computeFame, streamMissing } from './streaming';
@@ -24,6 +27,7 @@ import { applySkillDelta, clampSkill, playXp, SKILL_IDS, studyGain } from './ski
 import { clamp } from './state';
 import type {
   CoachOutcome,
+  StakingSettlement,
   ExpensesBreakdown,
   SchoolOutcome,
   StreamOutcome,
@@ -65,6 +69,7 @@ export function maxHoursThisWeek(state: GameState, kind: 'play' | 'study'): numb
 
 /** Comprueba si una acción es válida en el estado actual. Devuelve el motivo si no lo es. */
 export function validateAction(state: GameState, action: WeekAction): string | null {
+  if (state.pendingEvent) return 'Antes decide qué haces con el evento pendiente.';
   if (action.type === 'stream') {
     const missing = streamMissing(state);
     if (missing.length) return `Para emitir te falta: ${missing.join(', ')}`;
@@ -84,7 +89,9 @@ export function validateAction(state: GameState, action: WeekAction): string | n
     if (action.hours < C.MIN_PLAY_HOURS || action.hours > maxHoursThisWeek(state, 'play')) {
       return isExhausted(state) ? `Estás agotado: como mucho ${C.EXHAUSTED_MAX_HOURS} h esta semana` : 'Horas no válidas';
     }
-    if (state.bankroll < buyinEur(action.limit)) return `Necesitas al menos un buy-in (${fmtEur(buyinEur(action.limit))})`;
+    if (bankrollFor(state, action.limit) < buyinEur(action.limit)) {
+      return `Necesitas al menos un buy-in (${fmtEur(buyinEur(action.limit))})`;
+    }
   }
   if (action.type === 'study') {
     const max = maxHoursThisWeek(state, 'study');
@@ -94,6 +101,11 @@ export function validateAction(state: GameState, action: WeekAction): string | n
     }
   }
   return null;
+}
+
+/** Bankroll con el que juegas un límite: el del backer si es el límite del acuerdo de staking */
+export function bankrollFor(state: GameState, limit: GameState['staking']['limit']): number {
+  return isStakedLimit(state, limit) ? state.staking.bank : state.bankroll;
 }
 
 /** Ganancia de estudio con el software y la moral actuales */
@@ -135,16 +147,19 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
     const energyCost =
       playEnergyCost(action.tables, action.hours, fx.energyCostMult) * (live ? C.STREAM_ENERGY_MULT : 1);
 
-    const bis = buyinsFor(s.bankroll, action.limit);
-    if (bis < C.RECOMMENDED_BUYINS) {
+    const staked = isStakedLimit(s, action.limit);
+    const playBank = staked ? s.staking.bank : s.bankroll;
+    const bis = buyinsFor(playBank, action.limit);
+    if (!staked && bis < C.RECOMMENDED_BUYINS) {
       messages.push(`Has jugado ${action.limit} con solo ${Math.floor(bis)} buy-ins (recomendado: ${C.RECOMMENDED_BUYINS}).`);
     }
 
     const sim = simulateSession(rng, {
       limit: action.limit,
       hands,
-      bankroll: s.bankroll,
+      bankroll: playBank,
       skills: s.skills,
+      rakeMult: rakeMultFor(s),
       tables: action.tables,
       comfortTables: fx.comfortTables,
       skillBonus: fx.skillBonus - (live ? C.STREAM_SKILL_PENALTY : 0),
@@ -164,7 +179,12 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
     s.rakeHistory = pushRake(s.rakeHistory, rakeEur);
     const vip = vipLevelFor(s.rakeHistory.reduce((a, b) => a + b, 0));
     const rakebackEur = rakeEur * vip.rakeback;
-    s.bankroll += netEur + rakebackEur;
+    if (staked) {
+      s.staking = { ...s.staking, bank: s.staking.bank + netEur, monthPnl: s.staking.monthPnl + netEur };
+      s.bankroll += rakebackEur;
+    } else {
+      s.bankroll += netEur + rakebackEur;
+    }
 
     // Estadísticas del límite (downswing medido tramo a tramo)
     const ls = { ...(s.limitStats[action.limit] ?? emptyLimitStats()) };
@@ -250,6 +270,10 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
     };
     if (live) {
       stream = applyStreamWeek(s, rng, action.hours, play, hands);
+      if (s.sponsor.active) {
+        const liveHours = hands > 0 ? action.hours * Math.min(1, sim.hands / hands) : 0;
+        s.sponsor = { ...s.sponsor, hoursThisMonth: s.sponsor.hoursThisMonth + liveHours };
+      }
       if (stream.viral) messages.push(`🔥 ${stream.viral} (+${stream.viralFollowers} seguidores)`);
     }
   } else if (action.type === 'coach') {
@@ -291,8 +315,18 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
   moral += (base - moral) * C.MORAL_DRIFT;
   s.moral = clamp(moral, 0, 100);
 
-  // Gastos fijos al cerrar el mes
+  // Cierre de mes: patrocinio, staking y gastos fijos
   let expenses: ExpensesBreakdown | undefined;
+  let sponsorSalary: number | undefined;
+  let staking: StakingSettlement | undefined;
+  if (monthEnd) {
+    sponsorSalary = applySponsorMonth(s, messages);
+    staking = applyStakingMonth(s);
+    if (staking) {
+      if (staking.toPlayer > 0) messages.push(`Reparto de staking: cobras ${fmtEur(staking.toPlayer)}.`);
+      else if (staking.makeupAfter > 0) messages.push(`Staking: llevas ${fmtEur(staking.makeupAfter)} de makeup.`);
+    }
+  }
   if (monthEnd) {
     expenses = monthlyExpenses(s);
     s.bankroll -= expenses.total;
@@ -334,6 +368,16 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
 
   s.fame = computeFame(s);
   s.week += 1;
+
+  // Final de partida a los 10 años
+  let gameOver = false;
+  if (!s.finished && isGameOverWeek(s.week)) {
+    s.finished = true;
+    gameOver = true;
+  }
+  const event = rollEvent(s, rng) ?? undefined;
+  if (event) s.pendingEvent = event;
+  const achievements = unlockAchievements(s);
   s.rng = rng.state;
 
   return {
@@ -350,6 +394,11 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
     coach,
     school,
     fameDelta: s.fame - state.fame,
+    event,
+    achievements,
+    staking,
+    sponsorSalary,
+    gameOver,
     expenses,
     busted,
     messages,

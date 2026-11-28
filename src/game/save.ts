@@ -1,5 +1,6 @@
 import * as C from './config';
 import { newCoachingState } from './coaching';
+import { newSponsorState, newStakingState } from './contracts';
 import { newSchoolState } from './school';
 import { computeFame, newStreamState } from './streaming';
 import type { GameState } from './types';
@@ -82,6 +83,21 @@ export function migrate(state: GameState, from: number): GameState {
       career: { ...s.career, weeksStreamed: 0, weeksCoached: 0 },
     };
     s.fame = computeFame(s);
+  }
+  if (from < 4) {
+    // Fase 4: eventos, patrocinio, staking, logros, final y tutorial
+    s = {
+      ...s,
+      sponsor: newSponsorState(),
+      staking: newStakingState(),
+      pendingEvent: null,
+      eventHistory: {},
+      perks: [],
+      achievements: {},
+      finished: false,
+      freePlay: false,
+      tutorial: -1,
+    };
   }
   return { ...s, version: C.SAVE_VERSION };
 }

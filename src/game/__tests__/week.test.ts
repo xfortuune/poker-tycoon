@@ -3,6 +3,7 @@ import * as C from '../config';
 import { calendar, newGame } from '../state';
 import type { WeekAction } from '../types';
 import { runWeek, validateAction } from '../week';
+import { skipEvent } from './helpers';
 
 describe('runWeek', () => {
   it('jugar suma manos, cambia el bankroll y gasta energía', () => {
@@ -71,7 +72,7 @@ describe('runWeek', () => {
           busts++;
           break;
         }
-        g = r.after;
+        g = skipEvent(r.after);
       }
     }
     expect(busts).toBeLessThan(4);

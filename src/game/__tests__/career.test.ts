@@ -8,6 +8,7 @@ import { newGame } from '../state';
 import { buyGear, computeFame, expectedViewers, streamMissing } from '../streaming';
 import type { GameState, WeekAction } from '../types';
 import { runWeek, validateAction } from '../week';
+import { skipEvent } from './helpers';
 
 /** Jugador de NL25 con equipo para emitir */
 function streamer(): GameState {
@@ -76,7 +77,7 @@ describe('streaming', () => {
     let g = streamer();
     for (let w = 0; w < 52; w++) {
       const a: WeekAction = g.energy < 40 ? { type: 'rest' } : STREAM;
-      g = runWeek(g, a).after;
+      g = skipEvent(runWeek(g, a).after);
     }
     expect(g.followers).toBeGreaterThan(1000);
     expect(g.stream.subs).toBeGreaterThan(5);
@@ -84,10 +85,10 @@ describe('streaming', () => {
 
   it('si dejas de emitir pierdes seguidores y subs', () => {
     let g = { ...streamer(), followers: 10_000 };
-    g = runWeek(g, STREAM).after;
+    g = skipEvent(runWeek(g, STREAM).after);
     const subs = g.stream.subs;
     const followers = g.followers;
-    for (let w = 0; w < 6; w++) g = runWeek(g, { type: 'rest' }).after;
+    for (let w = 0; w < 6; w++) g = skipEvent(runWeek(g, { type: 'rest' }).after);
     expect(g.followers).toBeLessThan(followers);
     expect(g.stream.subs).toBeLessThan(subs);
   });
@@ -156,7 +157,7 @@ describe('escuela', () => {
     for (let w = 0; w < 8; w++) {
       const r = runWeek(g, { type: 'rest' });
       income += r.school!.totalEur;
-      g = r.after;
+      g = skipEvent(r.after);
     }
     expect(income).toBeGreaterThan(0);
     expect(g.school.courses[0].sales).toBeGreaterThan(0);

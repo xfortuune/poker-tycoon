@@ -3,7 +3,12 @@ import * as C from './game/config';
 import { useStore } from './store';
 import { coachMissing, coachUnlocked } from './game/coaching';
 import { streamMissing } from './game/streaming';
+import AchievementsPanel from './ui/AchievementsPanel';
 import CoachModal from './ui/CoachModal';
+import ContractsPanel from './ui/ContractsPanel';
+import EventModal from './ui/EventModal';
+import GameOverModal from './ui/GameOverModal';
+import Tutorial from './ui/Tutorial';
 import { num, signedEur } from './ui/format';
 import SchoolPanel from './ui/SchoolPanel';
 import StreamingPanel from './ui/StreamingPanel';
@@ -130,7 +135,7 @@ function GameScreen() {
   const action = running?.result.action;
   const activity = !action ? 'idle' : action.type;
   const tables = action?.type === 'play' || action?.type === 'stream' ? action.tables : 0;
-  const busy = !!running;
+  const busy = !!running || !!game.pendingEvent;
   const streamLocks = streamMissing(game);
   const canCoach = coachUnlocked(game);
 
@@ -138,7 +143,7 @@ function GameScreen() {
     <div className="game">
       <TopBar />
       <main className="stage">
-        <div className="scene pixel-box">
+        <div className="scene pixel-box" data-tut="scene">
           <Scene
             activity={activity}
             tables={tables}
@@ -164,18 +169,9 @@ function GameScreen() {
               </div>
             </div>
           )}
-          {!running && game.week < 3 && !summary && !modal && (
-            <div className="tip">
-              {game.week === 0
-                ? '👋 Elige qué haces esta semana. Empieza jugando NL2 o estudiando.'
-                : game.week === 1
-                  ? '💡 Consejo: vigila la energía y descansa antes de que baje de 50.'
-                  : '🛒 En la Tienda puedes mejorar tu setup y ver tus gastos del mes.'}
-            </div>
-          )}
         </div>
 
-        <nav className="actions">
+        <nav className="actions" data-tut="actions">
           <button className="action-btn play" disabled={busy} onClick={() => openModal('play')}>
             <span className="ico">🃏</span>Jugar
           </button>
@@ -203,7 +199,7 @@ function GameScreen() {
           </button>
         </nav>
 
-        <nav className="panels">
+        <nav className="panels" data-tut="panels">
           <button className="panel-btn" disabled={busy} onClick={() => openModal('stats')}>
             📊 Estadísticas
           </button>
@@ -218,6 +214,12 @@ function GameScreen() {
           </button>
           <button className="panel-btn" disabled={busy} onClick={() => openModal('school')}>
             🏫 Escuela
+          </button>
+          <button className="panel-btn" disabled={busy} onClick={() => openModal('contracts')}>
+            💼 Contratos
+          </button>
+          <button className="panel-btn" disabled={busy} onClick={() => openModal('achievements')}>
+            🏆 Logros
           </button>
           <button className="panel-btn" disabled={busy} onClick={() => openModal('save')}>
             💾 Partida
@@ -236,7 +238,12 @@ function GameScreen() {
       {modal === 'graph' && <GraphModal />}
       {modal === 'save' && <SaveModal />}
       {modal === 'shop' && <ShopModal />}
+      {modal === 'contracts' && <ContractsPanel />}
+      {modal === 'achievements' && <AchievementsPanel />}
       {summary && !modal && <SummaryModal />}
+      {!summary && !running && !modal && game.pendingEvent && <EventModal />}
+      {!summary && !running && !modal && !game.pendingEvent && game.finished && !game.freePlay && <GameOverModal />}
+      {!summary && !running && !modal && !game.pendingEvent && <Tutorial />}
     </div>
   );
 }

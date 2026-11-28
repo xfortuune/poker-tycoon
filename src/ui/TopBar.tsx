@@ -33,7 +33,7 @@ export default function TopBar() {
   const delta = running ? bankroll - running.result.before.bankroll : 0;
 
   return (
-    <header className="topbar pixel-box">
+    <header className="topbar pixel-box" data-tut="topbar">
       <div className="stat">
         <span className="stat-label">Fecha</span>
         <span className="stat-value">
@@ -60,7 +60,7 @@ export default function TopBar() {
         <span className="stat-label">Fama</span>
         <span className="stat-value gold">{Math.floor(game.fame)}</span>
       </div>
-      <div className="speed" role="group" aria-label="Velocidad">
+      <div className="speed" role="group" aria-label="Velocidad" data-tut="speed">
         <button className={`speed-btn ${paused ? 'on' : ''}`} onClick={togglePause} aria-label="Pausa" title="Pausa">
           ❚❚
         </button>

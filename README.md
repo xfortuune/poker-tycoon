@@ -22,6 +22,9 @@ npm run build    # build de producción en dist/
   - `streaming.ts`: fama, equipo de streaming, espectadores, seguidores, subs, donaciones, patrocinios y clips virales.
   - `coaching.ts`: clases particulares (tarifa, demanda, reputación).
   - `school.ts`: escuela de póker (miembros, coaches contratados, cursos con ingresos pasivos).
+  - `events.ts`: eventos aleatorios con decisiones y ofertas de patrocinio y de backer.
+  - `contracts.ts`: patrocinio de la sala ficticia (sueldo, menos rake, horas de directo) y staking con makeup.
+  - `achievements.ts`: logros y puntuación final con título a los 10 años.
   - `save.ts`: guardado en 3 ranuras y exportación/importación JSON.
   - `__tests__/`: tests de Vitest.
 - `src/ui/`: componentes React y pixel art (Canvas).

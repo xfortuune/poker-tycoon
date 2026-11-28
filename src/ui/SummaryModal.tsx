@@ -1,3 +1,4 @@
+import { getAchievement } from '../game/achievements';
 import { CHUNK_HANDS } from '../game/config';
 import { calendar } from '../game/state';
 import { SKILL_IDS, SKILL_LABELS } from '../game/skills';
@@ -194,6 +195,25 @@ export default function SummaryModal() {
             Seguidores: {num(r.before.followers)} → <strong>{num(r.after.followers)}</strong>
           </li>
         )}
+        {r.sponsorSalary !== undefined && (
+          <li>
+            Sueldo de patrocinio: <strong className="pos">{signedEur(r.sponsorSalary)}</strong>
+          </li>
+        )}
+        {r.staking && (
+          <li>
+            Reparto de staking: resultado del mes <span className={tone(r.staking.monthPnl)}>{signedEur(r.staking.monthPnl)}</span>
+            {r.staking.toPlayer > 0 ? (
+              <>
+                {' '}· cobras <strong className="pos">{eur(r.staking.toPlayer)}</strong>
+              </>
+            ) : (
+              <>
+                {' '}· makeup <strong className="neg">{eur(r.staking.makeupAfter)}</strong>
+              </>
+            )}
+          </li>
+        )}
         {r.expenses && r.expenses.total > 0 && (
           <li>
             Gastos del mes: <strong className="neg">−{eur(r.expenses.total)}</strong>{' '}
@@ -211,6 +231,18 @@ export default function SummaryModal() {
           </li>
         ))}
       </ul>
+      {r.achievements.length > 0 && (
+        <div className="ach-unlocked">
+          {r.achievements.map((id) => {
+            const a = getAchievement(id);
+            return a ? (
+              <span key={id}>
+                {a.icon} Logro desbloqueado: <strong>{a.name}</strong>
+              </span>
+            ) : null;
+          })}
+        </div>
+      )}
       {r.messages.length > 0 && (
         <ul className="messages">
           {r.messages.map((m, i) => (
