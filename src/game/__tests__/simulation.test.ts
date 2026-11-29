@@ -45,14 +45,14 @@ describe('Rng', () => {
 describe('expectedWinrate', () => {
   it('un principiante en NL2 gana un poco (antes de rakeback)', () => {
     const wr = expectedWinrate({ skills: skills(25), limit: 'NL2', ...base }).netWR;
-    expect(wr).toBeGreaterThan(0);
-    expect(wr).toBeLessThan(5);
+    expect(wr).toBeGreaterThan(3);
+    expect(wr).toBeLessThan(8);
   });
 
-  it('un regular de NL2 gana unos +8 bb/100', () => {
+  it('un regular de NL2 gana unos +12 bb/100', () => {
     const wr = expectedWinrate({ skills: skills(35), limit: 'NL2', ...base }).netWR;
-    expect(wr).toBeGreaterThan(6);
-    expect(wr).toBeLessThan(10);
+    expect(wr).toBeGreaterThan(9);
+    expect(wr).toBeLessThan(14);
   });
 
   it('en NL500 hace falta mucha habilidad', () => {

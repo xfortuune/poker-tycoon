@@ -209,7 +209,7 @@ describe('logros y final', () => {
     });
     expect(big.total).toBeGreaterThan(small.total);
     expect(small.title).toBe('Recreacional');
-    expect(['Pro de élite', 'Leyenda del póker']).toContain(big.title);
+    expect(['Regular de high stakes', 'Pro de élite', 'Leyenda del póker']).toContain(big.title);
   });
 });
 

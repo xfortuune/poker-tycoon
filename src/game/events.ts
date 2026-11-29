@@ -93,7 +93,7 @@ export const EVENTS: GameEventDef[] = [
     title: 'Te invitan a un bootcamp de póker',
     weight: 1.2,
     cooldown: 30,
-    condition: (s) => s.week >= 8,
+    condition: (s) => s.week >= 8 && s.bankroll >= (300 + 150 * Math.max(0, s.career.maxLimitIndex)) * 5,
     amount: (s) => 300 + 150 * Math.max(0, s.career.maxLimitIndex),
     text: (_s, a) => `Una semana intensiva con coaches de high stakes. Cuesta ${eur(a)}, pero se aprende muchísimo.`,
     options: (s, a) => [
@@ -154,7 +154,7 @@ export const EVENTS: GameEventDef[] = [
     title: 'Torneo en vivo',
     weight: 1,
     cooldown: 20,
-    condition: (s) => s.career.maxLimitIndex >= 1,
+    condition: (s) => s.career.maxLimitIndex >= 1 && s.bankroll >= round10(50 * Math.pow(2, Math.max(0, s.career.maxLimitIndex) / 2)) * 10,
     amount: (s) => round10(50 * Math.pow(2, Math.max(0, s.career.maxLimitIndex) / 2)),
     text: (_s, a) => `Un amigo te invita a un torneo en el casino de tu ciudad. La entrada cuesta ${eur(a)}.`,
     options: (s, a) => [
@@ -184,7 +184,7 @@ export const EVENTS: GameEventDef[] = [
     title: 'Un amigo te pide dinero',
     weight: 0.8,
     cooldown: 40,
-    condition: (s) => s.bankroll >= 300,
+    condition: (s) => s.bankroll >= (200 + 100 * Math.max(0, s.career.maxLimitIndex)) * 5,
     amount: (s) => 200 + 100 * Math.max(0, s.career.maxLimitIndex),
     text: (_s, a) => `Un amigo lo está pasando mal y te pide ${eur(a)} prestados. Promete devolvértelos pronto.`,
     options: (s, a) => [
@@ -260,7 +260,7 @@ export const EVENTS: GameEventDef[] = [
     title: 'Ponte en forma',
     weight: 0.8,
     cooldown: 30,
-    condition: (s) => !s.perks.includes('gimnasio') && s.week >= 6,
+    condition: (s) => !s.perks.includes('gimnasio') && s.week >= 6 && s.bankroll >= C.PERKS.gimnasio.monthly * 30,
     amount: () => C.PERKS.gimnasio.monthly,
     text: (_s, a) =>
       `Tu espalda y tu cabeza te piden moverte. El gimnasio de tu barrio cuesta ${eur(a)} al mes y te daría +${C.PERKS.gimnasio.energyRecovery} de energía por semana.`,
@@ -392,7 +392,10 @@ export const EVENTS: GameEventDef[] = [
     title: 'Un pro te reta a heads-up',
     weight: 0.7,
     cooldown: 40,
-    condition: (s) => s.career.maxLimitIndex >= 5 && s.followers >= 2000,
+    condition: (s) =>
+      s.career.maxLimitIndex >= 5 &&
+      s.followers >= 2000 &&
+      s.bankroll >= buyinEur(C.LIMITS[s.career.maxLimitIndex].id) * 50,
     amount: (s) => round10(buyinEur(C.LIMITS[s.career.maxLimitIndex].id) * 10),
     text: (_s, a) => `Un pro conocido te reta a un heads-up retransmitido por ${eur(a)}. Si ganas, todo el mundo lo verá.`,
     options: (s, a) => [
@@ -424,7 +427,7 @@ export const EVENTS: GameEventDef[] = [
     title: 'Te duele la espalda',
     weight: 1,
     cooldown: 20,
-    condition: (s) => s.setup.silla <= 1 && s.week >= 15,
+    condition: (s) => s.setup.silla <= 1 && s.week >= 15 && s.bankroll >= 600,
     amount: () => 120,
     text: () => 'Tantas horas sentado te están pasando factura. ¿Vas al fisio?',
     options: (s, a) => [

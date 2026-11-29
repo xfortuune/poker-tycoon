@@ -1,7 +1,9 @@
+import { useEffect, useRef, useState } from 'react';
 import { calendar } from '../game/state';
 import { useStore, type Speed } from '../store';
 import { eur, num } from './format';
 import { liveBankroll, liveTilt } from './live';
+import { useSound } from './sound';
 
 function Meter({ label, value, kind }: { label: string; value: number; kind: 'energy' | 'tilt' | 'moral' }) {
   const v = Math.round(value);
@@ -26,11 +28,22 @@ export default function TopBar() {
   const setSpeed = useStore((s) => s.setSpeed);
   const togglePause = useStore((s) => s.togglePause);
   const openModal = useStore((s) => s.openModal);
+  const soundOn = useSound((s) => s.enabled);
+  const setSound = useSound((s) => s.setEnabled);
 
   const cal = calendar(game.week);
   const bankroll = running ? liveBankroll(running.result, running.progress) : game.bankroll;
   const tilt = running ? liveTilt(running.result, running.progress) : game.tilt;
   const delta = running ? bankroll - running.result.before.bankroll : 0;
+
+  // Destello verde o rojo cuando cambia el bankroll (compras, cobros, fin de semana)
+  const prev = useRef(game.bankroll);
+  const [flash, setFlash] = useState<{ key: number; up: boolean } | null>(null);
+  useEffect(() => {
+    const diff = game.bankroll - prev.current;
+    prev.current = game.bankroll;
+    if (Math.abs(diff) >= 0.01) setFlash({ key: Date.now(), up: diff > 0 });
+  }, [game.bankroll]);
 
   return (
     <header className="topbar pixel-box" data-tut="topbar">
@@ -42,7 +55,10 @@ export default function TopBar() {
       </div>
       <div className="stat">
         <span className="stat-label">Bankroll</span>
-        <span className="stat-value gold">
+        <span
+          key={flash?.key}
+          className={`stat-value gold ${flash ? (flash.up ? 'flash-up' : 'flash-down') : ''}`}
+        >
           {eur(bankroll)}
           {running && Math.abs(delta) > 0.005 && (
             <small className={delta > 0 ? 'pos' : 'neg'}> {delta > 0 ? '▲' : '▼'}</small>
@@ -74,6 +90,14 @@ export default function TopBar() {
             x{s}
           </button>
         ))}
+        <button
+          className="speed-btn"
+          onClick={() => setSound(!soundOn)}
+          title={soundOn ? 'Silenciar sonidos (M)' : 'Activar sonidos (M)'}
+          aria-label={soundOn ? 'Silenciar sonidos' : 'Activar sonidos'}
+        >
+          {soundOn ? '🔊' : '🔇'}
+        </button>
         <button className="speed-btn" onClick={() => openModal('save')} title="Partida" aria-label="Menú de partida">
           ☰
         </button>

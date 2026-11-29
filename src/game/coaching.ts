@@ -39,7 +39,8 @@ export function applyCoachWeek(s: GameState, hours: number): { outcome: CoachOut
   const income = sold * rate;
   const skill = baseSkill(s.skills);
   const repBefore = co.reputation;
-  co.reputation = Math.min(100, co.reputation + diminishing(co.reputation, sold * C.COACH_REP_PER_HOUR * (skill / 50)));
+  // La reputación sube con rendimientos decrecientes lineales
+  co.reputation = Math.min(100, co.reputation + (sold * C.COACH_REP_PER_HOUR * (skill / 50) * (100 - co.reputation)) / 100);
   co.hours += sold;
   co.incomeEur += income;
   co.students = Math.max(sold > 0 ? 1 : 0, Math.round(sold / C.COACH_HOURS_PER_STUDENT));

@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { getEvent, pendingOptions } from '../game/events';
+import { sfx } from './sound';
 import { useStore } from '../store';
 import Modal from './Modal';
 
@@ -7,6 +9,9 @@ export default function EventModal() {
   const game = useStore((s) => s.game)!;
   const choose = useStore((s) => s.chooseEvent);
   const p = game.pendingEvent!;
+  useEffect(() => {
+    sfx('event');
+  }, [p.id, p.week]);
   const def = getEvent(p.id);
   if (!def) return null;
   const options = pendingOptions(game);

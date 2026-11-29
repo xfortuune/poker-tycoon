@@ -3,6 +3,7 @@ import * as C from './game/config';
 import type { HomeId, UpgradeCategory } from './game/config';
 import { getAchievement, unlockAchievements } from './game/achievements';
 import { resolveEvent } from './game/events';
+import { sfx } from './ui/sound';
 import { buyUpgrade, getHome, moveHome } from './game/setup';
 import { deleteSlot, deserialize, listSlots, saveToSlot, serialize, type SlotInfo } from './game/save';
 import { newGame } from './game/state';
@@ -125,6 +126,7 @@ export const useStore = create<Store>((set, get) => ({
       set({ screen: 'game', slot, game: state, running: null, summary: null, modal: null });
       get().toast(`Partida importada en la ranura ${slot + 1}.`, 'good');
     } catch (e) {
+      sfx('error');
       get().toast((e as Error).message, 'bad');
     }
   },
@@ -158,7 +160,10 @@ export const useStore = create<Store>((set, get) => ({
     try {
       const result = runWeek(game, a);
       set({ running: { result, progress: 0, shownEvents: 0 }, modal: null, paused: false, summary: null });
+      if (a.type === 'stream') sfx('live');
+      else if (a.type === 'play') sfx('start');
     } catch (e) {
+      sfx('error');
       get().toast((e as Error).message, 'bad');
     }
   },
@@ -176,6 +181,8 @@ export const useStore = create<Store>((set, get) => ({
         while (shown < play.events.length && play.events[shown].hand <= handsNow) {
           const ev = play.events[shown];
           get().toast(ev.text, ev.kind === 'herocall' ? 'good' : 'bad');
+          if (ev.kind === 'herocall') sfx('herocall');
+          else if (ev.kind === 'badbeat' || ev.kind === 'cooler') sfx('badbeat');
           shown++;
         }
       }
@@ -185,6 +192,8 @@ export const useStore = create<Store>((set, get) => ({
     const r = running.result;
     for (const ev of r.play?.events.slice(running.shownEvents) ?? []) get().toast(ev.text, ev.kind === 'herocall' ? 'good' : 'bad');
     set({ game: r.after, running: null, summary: r });
+    if (r.busted) sfx('loss');
+    else if (r.play) sfx(r.play.netBB >= 1000 ? 'bigwin' : r.play.netEur >= 0 ? 'win' : 'loss');
     for (const id of r.achievements) {
       const a = getAchievement(id);
       if (a) get().toast(`🏆 Logro: ${a.name}`, 'good');
@@ -205,9 +214,11 @@ export const useStore = create<Store>((set, get) => ({
       const item = C.UPGRADES[cat][next.setup[cat]];
       set({ game: next });
       get().saveNow();
+      sfx('buy');
       get().toast(`Has comprado: ${item.name}.`, 'good');
       for (const id of unlocked) get().toast(`🏆 Logro: ${getAchievement(id)?.name}`, 'good');
     } catch (e) {
+      sfx('error');
       get().toast((e as Error).message, 'bad');
     }
   },
@@ -221,8 +232,12 @@ export const useStore = create<Store>((set, get) => ({
       set({ game: next });
       for (const id of unlocked) get().toast(`🏆 Logro: ${getAchievement(id)?.name}`, 'good');
       get().saveNow();
-      if (okMsg) get().toast(okMsg, 'good');
+      if (okMsg) {
+        sfx('buy');
+        get().toast(okMsg, 'good');
+      }
     } catch (e) {
+      sfx('error');
       get().toast((e as Error).message, 'bad');
     }
   },
@@ -235,9 +250,11 @@ export const useStore = create<Store>((set, get) => ({
       const unlocked = unlockAchievements(next);
       set({ game: next });
       get().saveNow();
+      sfx('buy');
       get().toast(`¡Te has mudado! Nueva casa: ${getHome(home).name}.`, 'good');
       for (const id of unlocked) get().toast(`🏆 Logro: ${getAchievement(id)?.name}`, 'good');
     } catch (e) {
+      sfx('error');
       get().toast((e as Error).message, 'bad');
     }
   },
@@ -259,10 +276,12 @@ export const useStore = create<Store>((set, get) => ({
       const unlocked = unlockAchievements(next);
       set({ game: next });
       get().saveNow();
+      sfx(out.kind === 'good' ? 'herocall' : out.kind === 'bad' ? 'loss' : 'click');
       if (out.message) get().toast(out.message, out.kind);
       for (const id of unlocked) get().toast(`🏆 Logro: ${getAchievement(id)?.name}`, 'good');
       if (out.followUp) get().doAction(out.followUp);
     } catch (e) {
+      sfx('error');
       get().toast((e as Error).message, 'bad');
     }
   },
@@ -286,6 +305,7 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   toast(text, kind = 'info') {
+    if (text.startsWith('🏆')) sfx('achievement');
     const id = ++toastId;
     set({ toasts: [...get().toasts, { id, text, kind }].slice(-4) });
     setTimeout(() => get().dismissToast(id), 6000);

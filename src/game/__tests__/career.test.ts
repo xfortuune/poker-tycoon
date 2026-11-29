@@ -79,7 +79,7 @@ describe('streaming', () => {
       const a: WeekAction = g.energy < 40 ? { type: 'rest' } : STREAM;
       g = skipEvent(runWeek(g, a).after);
     }
-    expect(g.followers).toBeGreaterThan(1000);
+    expect(g.followers).toBeGreaterThan(500);
     expect(g.stream.subs).toBeGreaterThan(5);
   });
 

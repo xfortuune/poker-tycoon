@@ -77,3 +77,41 @@ export const SPADE = [
   '...x...',
   '..xxx..',
 ];
+
+/** Gato naranja sentado, mirando a la izquierda (dos posiciones de cola) */
+export const CAT_PAL: Record<string, string> = {
+  o: '#d98c3a',
+  O: '#a8642a',
+  e: '#1a1a1a',
+  w: '#f5e6d3',
+  p: '#e88a9a',
+};
+
+export const CAT_A = [
+  '.o.o......',
+  '.ooo......',
+  'eoeo......',
+  '.opw...o..',
+  '..oOoOo.o.',
+  '..oOoOoo..',
+  '..oooooo..',
+  '..o.o.oo..',
+];
+
+export const CAT_B = [
+  '.o.o......',
+  '.ooo......',
+  'eoeo......',
+  '.opw......',
+  '..oOoOo...',
+  '..oOoOoo.o',
+  '..ooooooo.',
+  '..o.o.oo..',
+];
+
+/** Gato dormido, hecho una bola */
+export const CAT_SLEEP = [
+  '...oOoo...',
+  '.ooOooOoo.',
+  'oooooooooo',
+];

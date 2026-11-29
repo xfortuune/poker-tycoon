@@ -18,16 +18,16 @@ export interface LimitConfig {
 }
 
 export const LIMITS: LimitConfig[] = [
-  { id: 'NL2', bb: 0.02, difficulty: 12, rake: 12 },
+  { id: 'NL2', bb: 0.02, difficulty: 8, rake: 12 },
   { id: 'NL5', bb: 0.05, difficulty: 22, rake: 11 },
   { id: 'NL10', bb: 0.1, difficulty: 30, rake: 9 },
   { id: 'NL25', bb: 0.25, difficulty: 38, rake: 8 },
   { id: 'NL50', bb: 0.5, difficulty: 46, rake: 7 },
   { id: 'NL100', bb: 1, difficulty: 54, rake: 6 },
   { id: 'NL200', bb: 2, difficulty: 62, rake: 5 },
-  { id: 'NL500', bb: 5, difficulty: 70, rake: 4 },
-  { id: 'NL1000', bb: 10, difficulty: 77, rake: 3.5 },
-  { id: 'NL2000', bb: 20, difficulty: 84, rake: 3 },
+  { id: 'NL500', bb: 5, difficulty: 71, rake: 4 },
+  { id: 'NL1000', bb: 10, difficulty: 79, rake: 3.5 },
+  { id: 'NL2000', bb: 20, difficulty: 87, rake: 3 },
 ];
 
 /** Un buy-in son 100 ciegas grandes */
@@ -84,6 +84,11 @@ export const VIP_LEVELS = [
 // ── Habilidades ─────────────────────────────────────────────
 export const START_SKILL = 25;
 export const SKILL_MAX = 100;
+/**
+ * Rendimientos decrecientes al aprender: ganancia · ((100 − habilidad)/100)^exp.
+ * Con 2, pasar de 80 a 90 cuesta mucho más que de 30 a 40.
+ */
+export const SKILL_DIMINISHING_EXP = 2;
 /** Ganancia por hora de estudio = STUDY_GAIN_PER_HOUR · (100 − habilidad)/100 */
 export const STUDY_GAIN_PER_HOUR = 0.25;
 export const MIN_STUDY_HOURS = 5;
@@ -328,7 +333,7 @@ export const VIEWERS_PER_LIMIT = 0.15;
 export const STREAM_QUALITY_BASE = 0.6;
 export const STREAM_QUALITY_PER_POINT = 0.2;
 /** Seguidores nuevos por espectador y hora */
-export const FOLLOWS_PER_VIEWER_HOUR = 0.05;
+export const FOLLOWS_PER_VIEWER_HOUR = 0.035;
 /** Saturación: el crecimiento se frena según te acercas a este número de seguidores */
 export const FOLLOWERS_SATURATION = 2_000_000;
 export const STREAM_WIN_MULT = 1.2;
@@ -397,13 +402,13 @@ export const COACH_SKILL_MAX = 90;
 export const COURSE_COST = 3000;
 /** Calidad = 0,7·tu habilidad en el tema + 0,3·mejor coach especialista (o tu habilidad si no hay) */
 export const COURSE_PLAYER_WEIGHT = 0.7;
-/** Ventas por semana = (3 + 0,02·miembros + 0,00005·seguidores) · calidad/100 · novedad */
+/** Ventas por semana = (3 + 0,02·miembros + 0,00002·seguidores) · calidad/100 · novedad */
 export const COURSE_BASE_SALES = 3;
 export const COURSE_SALES_PER_MEMBER = 0.02;
-export const COURSE_SALES_PER_FOLLOWER = 0.00005;
-/** La novedad se reduce a la mitad cada 26 semanas (mínimo 10 %) */
+export const COURSE_SALES_PER_FOLLOWER = 0.00002;
+/** La novedad se reduce a la mitad cada 26 semanas (mínimo 3 %) */
 export const COURSE_HALF_LIFE_WEEKS = 26;
-export const COURSE_MIN_NOVELTY = 0.1;
+export const COURSE_MIN_NOVELTY = 0.03;
 export const COURSE_PLATFORM_FEE = 0.1;
 
 // ── Eventos aleatorios ──────────────────────────────────────
@@ -447,12 +452,12 @@ export const SCORE_PER_COURSE = 10;
 export const SCORE_PER_ACHIEVEMENT = 10;
 export const FINAL_TITLES = [
   { min: 0, title: 'Recreacional', desc: 'El póker fue un hobby divertido.' },
-  { min: 250, title: 'Grinder de micros', desc: 'Muchas horas en las mesas pequeñas.' },
-  { min: 500, title: 'Grinder', desc: 'Vives del póker, que no es poco.' },
-  { min: 800, title: 'Regular de mid stakes', desc: 'Un reg temido en NL100–NL200.' },
-  { min: 1100, title: 'Regular de high stakes', desc: 'Juegas con los mejores.' },
-  { min: 1400, title: 'Pro de élite', desc: 'Todo el mundo conoce tu nombre.' },
-  { min: 1700, title: 'Leyenda del póker', desc: 'Tu historia se cuenta en todos los foros.' },
+  { min: 300, title: 'Grinder de micros', desc: 'Muchas horas en las mesas pequeñas.' },
+  { min: 650, title: 'Grinder', desc: 'Vives del póker, que no es poco.' },
+  { min: 1000, title: 'Regular de mid stakes', desc: 'Un reg temido en NL100–NL200.' },
+  { min: 1350, title: 'Regular de high stakes', desc: 'Juegas con los mejores.' },
+  { min: 1700, title: 'Pro de élite', desc: 'Todo el mundo conoce tu nombre.' },
+  { min: 2000, title: 'Leyenda del póker', desc: 'Tu historia se cuenta en todos los foros.' },
 ] as const;
 
 // ── Mejoras de vida conseguidas en eventos ──────────────────

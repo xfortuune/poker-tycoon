@@ -4,6 +4,15 @@ import { useStore } from '../store';
 import { eur } from './format';
 import { useImport } from './SaveModal';
 
+const SUITS = Array.from({ length: 14 }, (_, i) => ({
+  suit: ['♠', '♥', '♦', '♣'][i % 4],
+  red: i % 4 === 1 || i % 4 === 2,
+  left: (i * 37) % 100,
+  delay: -((i * 2.3) % 14),
+  dur: 12 + ((i * 5) % 9),
+  size: 18 + ((i * 7) % 22),
+}));
+
 export default function TitleScreen() {
   const slots = useStore((s) => s.slots);
   const startNew = useStore((s) => s.startNew);
@@ -15,6 +24,17 @@ export default function TitleScreen() {
 
   return (
     <main className="title-screen">
+      <div className="suits-bg" aria-hidden="true">
+        {SUITS.map((x, i) => (
+          <span
+            key={i}
+            className={x.red ? 'red' : ''}
+            style={{ left: `${x.left}%`, animationDelay: `${x.delay}s`, animationDuration: `${x.dur}s`, fontSize: `${x.size}px` }}
+          >
+            {x.suit}
+          </span>
+        ))}
+      </div>
       <div className="logo">
         <span className="logo-suit">♠</span>
         <h1>

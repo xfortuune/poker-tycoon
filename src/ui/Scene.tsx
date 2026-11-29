@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { HomeId } from '../game/config';
 import type { Setup, StreamGear } from '../game/types';
-import { drawSprite, PLAYER, SPADE } from './sprites';
+import { CAT_A, CAT_B, CAT_PAL, CAT_SLEEP, drawSprite, PLAYER, SPADE } from './sprites';
 
 export const SCENE_W = 192;
 export const SCENE_H = 108;
@@ -344,6 +344,20 @@ function drawDiploma(ctx: Ctx) {
   rect(ctx, '#c0392b', 102, 48, 8, 1);
 }
 
+// ── Mascota ───────────────────────────────────────────────────
+
+function drawCat(ctx: Ctx, activity: Activity, t: number) {
+  if (activity === 'rest') {
+    drawSprite(ctx, CAT_SLEEP, 162, 95, CAT_PAL);
+    return;
+  }
+  const sprite = Math.floor(t / 700) % 2 === 0 ? CAT_A : CAT_B;
+  // Parpadea de vez en cuando
+  const blink = t % 4000 < 160;
+  const pal = blink ? { ...CAT_PAL, e: CAT_PAL.o } : CAT_PAL;
+  drawSprite(ctx, sprite, 161, 90, pal);
+}
+
 // ── Setup ─────────────────────────────────────────────────────
 
 function drawDesk(ctx: Ctx, home: HomeId) {
@@ -575,6 +589,7 @@ export default function Scene({ activity, tables, home, setup, gear, schoolOpen 
       drawChair(ctx, setup.silla);
       drawPlayer(ctx, activity, home, t);
       drawDesk(ctx, home);
+      drawCat(ctx, activity, t);
       drawPC(ctx, setup.pc, t);
       drawMonitors(ctx, setup.monitores, activity, tables, t);
       drawDeskProps(ctx, setup.monitores, activity, t);

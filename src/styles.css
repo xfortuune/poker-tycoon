@@ -1269,3 +1269,110 @@ h3 {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ── Fase 5: pulido y animaciones ──────────────────────── */
+.chip-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.chip {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  background: var(--c);
+  border: 2px dashed #fff;
+  border-radius: 50%;
+  box-shadow: 1px 1px 0 #000;
+  opacity: 0;
+  animation: chip-jump 1.1s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+@keyframes chip-jump {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) rotate(180deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + 40px)) rotate(320deg);
+  }
+}
+.scene.shake {
+  animation: shake 0.35s steps(4) infinite;
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-3px, 1px);
+  }
+  50% {
+    transform: translate(2px, -2px);
+  }
+  75% {
+    transform: translate(-1px, 2px);
+  }
+}
+.flash-up {
+  animation: flash-up 0.9s steps(6);
+}
+.flash-down {
+  animation: flash-down 0.9s steps(6);
+}
+@keyframes flash-up {
+  0%,
+  50% {
+    color: var(--c-green);
+    text-shadow: 0 0 8px var(--c-green);
+  }
+}
+@keyframes flash-down {
+  0%,
+  50% {
+    color: var(--c-red);
+    text-shadow: 0 0 8px var(--c-red);
+  }
+}
+kbd {
+  font-family: var(--font-retro);
+  font-size: 15px;
+  padding: 0 5px;
+  border: 2px solid var(--c-wood-light);
+  background: var(--c-panel-2);
+  color: var(--c-text);
+}
+.title-screen {
+  position: relative;
+  overflow: hidden;
+}
+.title-screen > :not(.suits-bg) {
+  position: relative;
+  z-index: 1;
+}
+.suits-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.suits-bg span {
+  position: absolute;
+  top: -40px;
+  color: #ffffff14;
+  animation: suit-fall linear infinite;
+}
+.suits-bg span.red {
+  color: #e0525222;
+}
+@keyframes suit-fall {
+  to {
+    transform: translateY(calc(100vh + 80px)) rotate(360deg);
+  }
+}

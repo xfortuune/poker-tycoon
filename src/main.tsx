@@ -2,6 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
+import { useStore } from './store';
+
+// Solo en desarrollo: acceso al estado desde la consola para depurar
+if (import.meta.env.DEV) (window as unknown as { __store: typeof useStore }).__store = useStore;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

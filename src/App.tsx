@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as C from './game/config';
 import { useStore } from './store';
 import { coachMissing, coachUnlocked } from './game/coaching';
@@ -10,6 +10,7 @@ import EventModal from './ui/EventModal';
 import GameOverModal from './ui/GameOverModal';
 import Tutorial from './ui/Tutorial';
 import { num, signedEur } from './ui/format';
+import { sfx, useSound } from './ui/sound';
 import SchoolPanel from './ui/SchoolPanel';
 import StreamingPanel from './ui/StreamingPanel';
 import GraphModal from './ui/GraphModal';
@@ -70,6 +71,17 @@ function RestModal() {
   );
 }
 
+/** Fichas que saltan al ganar (posiciones fijas para que sea determinista) */
+const CHIPS = [
+  { dx: -38, dy: -60, color: '#e8c547', delay: 0 },
+  { dx: -12, dy: -84, color: '#c0392b', delay: 60 },
+  { dx: 16, dy: -72, color: '#2f4b7c', delay: 30 },
+  { dx: 40, dy: -54, color: '#e8c547', delay: 90 },
+  { dx: -26, dy: -40, color: '#1f7a4a', delay: 120 },
+  { dx: 28, dy: -96, color: '#e9e9e9', delay: 150 },
+  { dx: 4, dy: -50, color: '#e8c547', delay: 180 },
+];
+
 /** Bocadillo de emoción y dinero flotante tras cada semana */
 function SceneOverlay() {
   const summary = useStore((s) => s.summary);
@@ -78,9 +90,11 @@ function SceneOverlay() {
   const [float, setFloat] = useState<{ key: number; text: string; pos: boolean } | null>(null);
   const lastSummary = useRef(summary);
 
+  // El dinero y las fichas saltan al cerrar el resumen, cuando la escena vuelve a verse
   useEffect(() => {
-    if (summary && summary !== lastSummary.current && summary.play) {
-      setFloat({ key: Date.now(), text: signedEur(summary.play.netEur), pos: summary.play.netEur >= 0 });
+    const prev = lastSummary.current;
+    if (!summary && prev?.play) {
+      setFloat({ key: Date.now(), text: signedEur(prev.play.netEur), pos: prev.play.netEur >= 0 });
     }
     lastSummary.current = summary;
   }, [summary]);
@@ -108,6 +122,17 @@ function SceneOverlay() {
           {emote}
         </div>
       )}
+      {float && float.pos && (
+        <div key={`chips-${float.key}`} className="chip-burst" style={{ left: `${HEAD_POS.x + 14}%`, top: `${HEAD_POS.y + 6}%` }}>
+          {CHIPS.map((c, i) => (
+            <span
+              key={i}
+              className="chip"
+              style={{ '--dx': `${c.dx}px`, '--dy': `${c.dy}px`, '--c': c.color, animationDelay: `${c.delay}ms` } as CSSProperties}
+            />
+          ))}
+        </div>
+      )}
       {float && (
         <div
           key={float.key}
@@ -123,8 +148,53 @@ function SceneOverlay() {
   );
 }
 
+/** Atajos de teclado de la partida */
+function useShortcuts() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const st = useStore.getState();
+      const g = st.game;
+      if (!g) return;
+      const idle = !st.running && !st.modal && !st.summary && !g.pendingEvent;
+      const key = e.key.toLowerCase();
+      if (key === ' ' && st.running) {
+        e.preventDefault();
+        st.togglePause();
+      } else if (key === '1' || key === '2' || key === '3') {
+        st.setSpeed(([1, 2, 4] as const)[Number(key) - 1]);
+      } else if (key === 'enter' && st.summary && !st.modal) {
+        e.preventDefault();
+        st.closeSummary();
+      } else if (key === 'm') {
+        const snd = useSound.getState();
+        snd.setEnabled(!snd.enabled);
+      } else if (idle && key === 'j') st.openModal('play');
+      else if (idle && key === 'e') st.openModal('study');
+      else if (idle && key === 'd') st.openModal('rest');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}
+
+/** Clic suave en cualquier botón */
+function useClickSound() {
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const b = (e.target as HTMLElement | null)?.closest('button');
+      if (b && !b.disabled) sfx('click');
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+}
+
 function GameScreen() {
   useTicker();
+  useShortcuts();
   const running = useStore((s) => s.running);
   const paused = useStore((s) => s.paused);
   const modal = useStore((s) => s.modal);
@@ -136,6 +206,10 @@ function GameScreen() {
   const activity = !action ? 'idle' : action.type;
   const tables = action?.type === 'play' || action?.type === 'stream' ? action.tables : 0;
   const busy = !!running || !!game.pendingEvent;
+  const play = running?.result.play;
+  const handsNow = running && play ? running.progress * play.hands : 0;
+  const shaking =
+    !!play && play.events.some((e) => (e.kind === 'badbeat' || e.kind === 'cooler') && e.hand <= handsNow && handsNow - e.hand < play.hands * 0.03);
   const streamLocks = streamMissing(game);
   const canCoach = coachUnlocked(game);
 
@@ -143,7 +217,7 @@ function GameScreen() {
     <div className="game">
       <TopBar />
       <main className="stage">
-        <div className="scene pixel-box" data-tut="scene">
+        <div className={`scene pixel-box ${shaking ? 'shake' : ''}`} data-tut="scene">
           <Scene
             activity={activity}
             tables={tables}
@@ -249,6 +323,7 @@ function GameScreen() {
 }
 
 export default function App() {
+  useClickSound();
   const screen = useStore((s) => s.screen);
   return (
     <>

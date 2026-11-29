@@ -10,6 +10,7 @@ npm install
 npm run dev      # http://localhost:5173/poker-tycoon/
 npm test         # tests de la simulación (Vitest)
 npm run build    # build de producción en dist/
+npm run balance  # juega 40 partidas de 10 años con un bot y escribe balance-report.md
 ```
 
 ## Estructura
@@ -44,6 +45,21 @@ Cada tramo de 200 manos sigue una normal con media `neto·n/100` y desviación `
 El winrate se recalcula en cada tramo con el tilt y la energía de ese momento: los bad beats, coolers
 (tramos con z ≤ −2), los nuevos mínimos de la sesión y los downswings de 10/20/30 buy-ins suben el tilt,
 y eso hace que juegues peor el resto de la sesión. El Mental reduce el tilt que recibes.
+
+## Balance
+
+Todos los números están en `src/game/config.ts`. Para comprobar un cambio, ejecuta `npm run balance`
+(`SEEDS=100 npm run balance` para más partidas): un bot con una estrategia razonable (`src/game/autoplay.ts`)
+juega partidas completas y el informe resume por año el bankroll, el límite, los seguidores, las bancarrotas,
+los ingresos por fuente y la distribución de títulos finales.
+
+Referencia actual (bot prudente, 40 partidas): ~27 % de bancarrotas en el primer año, NL100 hacia el año 2-3,
+NL500 hacia el año 4, NL2000 al final y título «Pro de élite». «Leyenda del póker» exige jugar mejor que el bot.
+
+## Sonido y atajos
+
+Los efectos se sintetizan con Web Audio (sin archivos) y se activan o desactivan con 🔊 o la tecla M.
+Atajos: J jugar · E estudiar · D descansar · Espacio pausa · 1/2/3 velocidad · Intro cerrar el resumen.
 
 ## Publicación
 

@@ -16,7 +16,7 @@ export function clampSkill(v: number): number {
 
 /** Rendimientos decrecientes: cuanto más sabes, menos aprendes */
 export function diminishing(current: number, raw: number): number {
-  return (raw * (C.SKILL_MAX - current)) / C.SKILL_MAX;
+  return raw * Math.pow(Math.max(0, C.SKILL_MAX - current) / C.SKILL_MAX, C.SKILL_DIMINISHING_EXP);
 }
 
 export function studyGain(current: number, hours: number): number {

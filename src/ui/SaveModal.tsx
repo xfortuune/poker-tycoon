@@ -3,6 +3,7 @@ import { calendar } from '../game/state';
 import { useStore } from '../store';
 import { eur } from './format';
 import Modal from './Modal';
+import { useSound } from './sound';
 
 export function downloadJson(filename: string, json: string) {
   const blob = new Blob([json], { type: 'application/json' });
@@ -43,13 +44,31 @@ export default function SaveModal() {
   const toast = useStore((s) => s.toast);
   const imp = useImport(slot);
   const cal = calendar(game.week);
+  const soundOn = useSound((s) => s.enabled);
+  const volume = useSound((s) => s.volume);
+  const setSound = useSound((s) => s.setEnabled);
+  const setVolume = useSound((s) => s.setVolume);
 
   return (
-    <Modal title="Partida" onClose={() => openModal(null)}>
+    <Modal title="Partida y opciones" onClose={() => openModal(null)}>
       <p>
         Ranura {slot + 1} · Año {cal.year}, semana {cal.week} · {eur(game.bankroll)}
       </p>
       <p className="muted small">La partida se guarda sola al final de cada semana.</p>
+      <h3>Sonido</h3>
+      <label className="slider">
+        <span>
+          <input type="checkbox" checked={soundOn} onChange={(e) => setSound(e.target.checked)} /> Efectos de sonido · volumen{' '}
+          {Math.round(volume * 100)} %
+        </span>
+        <input type="range" min={0} max={1} step={0.05} value={volume} disabled={!soundOn} onChange={(e) => setVolume(+e.target.value)} />
+      </label>
+      <h3>Atajos de teclado</h3>
+      <p className="small muted">
+        <kbd>J</kbd> jugar · <kbd>E</kbd> estudiar · <kbd>D</kbd> descansar · <kbd>Espacio</kbd> pausa · <kbd>1</kbd> <kbd>2</kbd>{' '}
+        <kbd>3</kbd> velocidad · <kbd>Intro</kbd> cerrar el resumen · <kbd>M</kbd> sonido · <kbd>Esc</kbd> cerrar ventanas
+      </p>
+      <h3>Partida</h3>
       <div className="menu-list">
         <button
           className="btn"
