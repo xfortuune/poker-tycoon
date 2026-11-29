@@ -5,12 +5,35 @@ import type { WeekAction } from '../types';
 import { runWeek, validateAction } from '../week';
 import { skipEvent } from './helpers';
 
+describe('rakeback mensual', () => {
+  it('se acumula durante el mes y se cobra al cerrarlo', () => {
+    let g = newGame(2);
+    let paid = 0;
+    let earned = 0;
+    for (let i = 0; i < 5; i++) {
+      const r = runWeek({ ...g, pendingEvent: null, bankroll: 500 }, { type: 'play', limit: 'NL2', tables: 2, hours: 10 });
+      earned += r.play!.rakebackEur;
+      if (r.rakebackPaid) {
+        paid += r.rakebackPaid;
+        expect(r.after.rakeback.pending).toBe(0);
+        expect(r.messages.some((m) => m.includes('rakeback'))).toBe(true);
+      }
+      g = r.after;
+    }
+    expect(paid + g.rakeback.pending).toBeCloseTo(earned, 2);
+    expect(paid).toBeGreaterThan(0);
+    expect(g.rakeback.paidTotal).toBeCloseTo(paid, 2);
+  });
+});
+
 describe('runWeek', () => {
   it('jugar suma manos, cambia el bankroll y gasta energía', () => {
     const g = newGame(1);
     const r = runWeek(g, { type: 'play', limit: 'NL2', tables: 2, hours: 20 });
     expect(r.play!.hands).toBe(C.HANDS_PER_HOUR_PER_TABLE * 2 * 20);
-    expect(r.after.bankroll).toBeCloseTo(g.bankroll + r.play!.netEur + r.play!.rakebackEur, 6);
+    // El rakeback no se cobra al momento: queda pendiente hasta final de mes
+    expect(r.after.bankroll).toBeCloseTo(g.bankroll + r.play!.netEur, 6);
+    expect(r.after.rakeback.pending).toBeCloseTo(r.play!.rakebackEur, 6);
     expect(r.after.energy).toBeLessThan(g.energy);
     expect(r.after.week).toBe(1);
     expect(r.after.sessions).toHaveLength(1);

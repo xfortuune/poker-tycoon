@@ -1,3 +1,4 @@
+import { vipLevelFor } from '../game/simulation';
 import * as C from '../game/config';
 import { useEffect, useRef, useState } from 'react';
 import { calendar } from '../game/state';
@@ -33,6 +34,7 @@ export default function TopBar() {
   const setSound = useSound((s) => s.setEnabled);
 
   const cal = calendar(game.week);
+  const vip = vipLevelFor(game.rakeHistory.reduce((a, b) => a + b, 0));
   const bankroll = running ? liveBankroll(running.result, running.progress) : game.bankroll;
   const tilt = running ? liveTilt(running.result, running.progress) : game.tilt;
   const delta = running ? bankroll - running.result.before.bankroll : 0;
@@ -71,6 +73,16 @@ export default function TopBar() {
       <Meter label="Energía" value={game.energy} kind="energy" />
       <Meter label="Tilt" value={tilt} kind="tilt" />
       <Meter label="Moral" value={game.moral} kind="moral" />
+      <button
+        type="button"
+        className="stat stat-btn"
+        onClick={() => openModal('rakeback')}
+        title="Programa VIP: rakeback que se cobra a final de mes"
+        data-tut="rakeback"
+      >
+        <span className="stat-label">Rakeback · {vip.name}</span>
+        <span className="stat-value pos">+{eur(game.rakeback.pending)}</span>
+      </button>
       <div className="stat">
         <span className="stat-label">Seguidores</span>
         <span className="stat-value">{num(game.followers)}</span>

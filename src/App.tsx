@@ -4,6 +4,7 @@ import { useStore } from './store';
 import { coachMissing, coachUnlocked } from './game/coaching';
 import { streamMissing } from './game/streaming';
 import AchievementsPanel from './ui/AchievementsPanel';
+import RakebackPanel from './ui/RakebackPanel';
 import CoachModal from './ui/CoachModal';
 import ContractsPanel from './ui/ContractsPanel';
 import EventModal from './ui/EventModal';
@@ -87,14 +88,22 @@ function SceneOverlay() {
   const summary = useStore((s) => s.summary);
   const running = useStore((s) => s.running);
   const game = useStore((s) => s.game)!;
-  const [float, setFloat] = useState<{ key: number; text: string; pos: boolean } | null>(null);
+  const [float, setFloat] = useState<{
+    key: number;
+    text: string;
+    pos: boolean;
+  } | null>(null);
   const lastSummary = useRef(summary);
 
   // El dinero y las fichas saltan al cerrar el resumen, cuando la escena vuelve a verse
   useEffect(() => {
     const prev = lastSummary.current;
     if (!summary && prev?.play) {
-      setFloat({ key: Date.now(), text: signedEur(prev.play.netEur), pos: prev.play.netEur >= 0 });
+      setFloat({
+        key: Date.now(),
+        text: signedEur(prev.play.netEur),
+        pos: prev.play.netEur >= 0,
+      });
     }
     lastSummary.current = summary;
   }, [summary]);
@@ -128,7 +137,14 @@ function SceneOverlay() {
             <span
               key={i}
               className="chip"
-              style={{ '--dx': `${c.dx}px`, '--dy': `${c.dy}px`, '--c': c.color, animationDelay: `${c.delay}ms` } as CSSProperties}
+              style={
+                {
+                  '--dx': `${c.dx}px`,
+                  '--dy': `${c.dy}px`,
+                  '--c': c.color,
+                  animationDelay: `${c.delay}ms`,
+                } as CSSProperties
+              }
             />
           ))}
         </div>
@@ -209,7 +225,10 @@ function GameScreen() {
   const play = running?.result.play;
   const handsNow = running && play ? running.progress * play.hands : 0;
   const shaking =
-    !!play && play.events.some((e) => (e.kind === 'badbeat' || e.kind === 'cooler') && e.hand <= handsNow && handsNow - e.hand < play.hands * 0.03);
+    !!play &&
+    play.events.some(
+      (e) => (e.kind === 'badbeat' || e.kind === 'cooler') && e.hand <= handsNow && handsNow - e.hand < play.hands * 0.03,
+    );
   const streamLocks = streamMissing(game);
   const canCoach = coachUnlocked(game);
 
@@ -218,32 +237,34 @@ function GameScreen() {
       <TopBar />
       <main className="stage">
         <div className={`scene pixel-box ${shaking ? 'shake' : ''}`} data-tut="scene">
-          <Scene
-            activity={activity}
-            tables={tables}
-            home={game.home}
-            setup={game.setup}
-            look={game.profile.look}
-            gear={game.stream.gear}
-            schoolOpen={game.school.open}
-          />
-          <SceneOverlay />
-          {running && action?.type === 'stream' && (
-            <div className="live-badge">
-              <span className="live-dot" /> EN DIRECTO · @{game.profile.nick} · {num(running.result.stream?.viewers ?? 0)} 👀
-            </div>
-          )}
-          <div className="scene-label">{getHome(game.home).name}</div>
-          {running && (
-            <div className="progress">
-              <span>
-                {activityLabel(running.result)}… {paused && '(pausa)'}
-              </span>
-              <div className="bar bar-progress">
-                <div style={{ width: `${Math.round(running.progress * 100)}%` }} />
+          <div className="scene-frame">
+            <Scene
+              activity={activity}
+              tables={tables}
+              home={game.home}
+              setup={game.setup}
+              look={game.profile.look}
+              gear={game.stream.gear}
+              schoolOpen={game.school.open}
+            />
+            <SceneOverlay />
+            {running && action?.type === 'stream' && (
+              <div className="live-badge">
+                <span className="live-dot" /> EN DIRECTO · @{game.profile.nick} · {num(running.result.stream?.viewers ?? 0)} 👀
               </div>
-            </div>
-          )}
+            )}
+            <div className="scene-label">{getHome(game.home).name}</div>
+            {running && (
+              <div className="progress">
+                <span>
+                  {activityLabel(running.result)}… {paused && '(pausa)'}
+                </span>
+                <div className="bar bar-progress">
+                  <div style={{ width: `${Math.round(running.progress * 100)}%` }} />
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         <nav className="actions" data-tut="actions">
@@ -262,7 +283,8 @@ function GameScreen() {
             title={streamLocks.length ? `Te falta: ${streamLocks.join(', ')}` : 'Juega en directo'}
             onClick={() => openModal(streamLocks.length ? 'streaming' : 'stream')}
           >
-            <span className="ico">{streamLocks.length ? '🔒' : '🔴'}</span>Streamear
+            <span className="ico">{streamLocks.length ? '🔒' : '🔴'}</span>
+            Streamear
           </button>
           <button
             className={`action-btn coach ${canCoach ? '' : 'locked'}`}
@@ -315,6 +337,7 @@ function GameScreen() {
       {modal === 'shop' && <ShopModal />}
       {modal === 'contracts' && <ContractsPanel />}
       {modal === 'achievements' && <AchievementsPanel />}
+      {modal === 'rakeback' && <RakebackPanel />}
       {summary && !modal && <SummaryModal />}
       {!summary && !running && !modal && game.pendingEvent && <EventModal />}
       {!summary && !running && !modal && !game.pendingEvent && game.finished && !game.freePlay && <GameOverModal />}

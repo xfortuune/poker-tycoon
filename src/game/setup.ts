@@ -3,7 +3,7 @@ import type { HomeConfig, HomeId, UpgradeCategory, UpgradeItem } from './config'
 import { monthlySchoolCosts } from './school';
 import type { ExpensesBreakdown, GameState, SchoolState, Setup } from './types';
 
-export const EMPTY_SETUP: Setup = { silla: 0, monitores: 0, pc: 0, software: 0 };
+export const EMPTY_SETUP: Setup = { silla: 0, monitores: 0, pc: 0 };
 
 export interface SetupEffects {
   comfortTables: number;
@@ -13,6 +13,10 @@ export interface SetupEffects {
   handsMult: number;
   skillBonus: number;
   studyMult: number;
+  /** Multiplicador de estudio por habilidad (software) */
+  study: Record<'preflop' | 'postflop' | 'lectura' | 'mental', number>;
+  /** Multiplicador de la experiencia por manos (tracker) */
+  playXpMult: number;
 }
 
 export function getHome(id: HomeId): HomeConfig {
@@ -34,7 +38,11 @@ export function nextItem(setup: Setup, cat: UpgradeCategory): UpgradeItem | unde
 }
 
 /** Efectos combinados del setup actual (cada categoría aporta los de su nivel) */
-export function setupEffects(setup: Setup): SetupEffects {
+/**
+ * Efectos del setup y del software. `format` decide si cuentan las herramientas
+ * de torneo (ICM).
+ */
+export function setupEffects(setup: Setup, software: C.SoftwareId[] = [], format: C.FormatId = 'cash'): SetupEffects {
   const e: SetupEffects = {
     comfortTables: C.BASE_COMFORT_TABLES,
     maxTables: C.MAX_TABLES,
@@ -43,7 +51,15 @@ export function setupEffects(setup: Setup): SetupEffects {
     handsMult: 1,
     skillBonus: 0,
     studyMult: 1,
+    study: { preflop: 1, postflop: 1, lectura: 1, mental: 1 },
+    playXpMult: 1,
   };
+  for (const id of software) {
+    const sw = C.getSoftware(id);
+    if (!sw.formats || sw.formats.includes(format)) e.skillBonus += sw.skillBonus ?? 0;
+    e.playXpMult *= sw.playXpMult ?? 1;
+    for (const [k, v] of Object.entries(sw.study ?? {})) e.study[k as keyof typeof e.study] *= v;
+  }
   for (const { id } of C.UPGRADE_CATEGORIES) {
     const fx = currentItem(setup, id).effects;
     if (fx.comfortTables !== undefined) e.comfortTables = fx.comfortTables;
@@ -59,11 +75,12 @@ export function setupEffects(setup: Setup): SetupEffects {
 }
 
 export function monthlyExpenses(
-  state: Pick<GameState, 'home' | 'setup'> & { school?: SchoolState; perks?: string[] },
+  state: Pick<GameState, 'home' | 'setup'> & { school?: SchoolState; perks?: string[]; software?: C.SoftwareId[] },
 ): ExpensesBreakdown {
   const h = getHome(state.home);
   const subscriptions =
     C.UPGRADE_CATEGORIES.reduce((a, { id }) => a + currentItem(state.setup, id).monthly, 0) +
+    (state.software ?? []).reduce((a, id) => a + C.getSoftware(id).monthly, 0) +
     (state.perks ?? []).reduce((a, p) => a + (C.PERKS[p]?.monthly ?? 0), 0);
   const school = state.school ? monthlySchoolCosts(state.school) : 0;
   return {
@@ -87,12 +104,12 @@ export function isMonthEnd(week: number): boolean {
 }
 
 /** Energía que recuperas cada semana sin contar la acción */
-export function weeklyRecovery(state: Pick<GameState, 'home' | 'setup' | 'moral'> & { perks?: string[] }): number {
+export function weeklyRecovery(state: Pick<GameState, 'home' | 'setup' | 'moral'> & { perks?: string[]; software?: C.SoftwareId[] }): number {
   return (
     (state.perks ?? []).reduce((a, p) => a + (C.PERKS[p]?.energyRecovery ?? 0), 0) +
     C.WEEKLY_ENERGY_RECOVERY +
     getHome(state.home).energyRecovery +
-    setupEffects(state.setup).energyRecovery +
+    setupEffects(state.setup, state.software).energyRecovery +
     (state.moral - 50) / C.MORAL_ENERGY_DIVISOR
   );
 }
@@ -142,6 +159,36 @@ export function moveHome(state: GameState, id: HomeId): GameState {
 /** Recomendación para mudarse: mudanza + N meses de gastos + 30 buy-ins de tu límite */
 export function moveRecommendation(state: GameState, id: HomeId, buyin: number): number {
   const h = getHome(id);
-  const exp = monthlyExpenses({ home: id, setup: state.setup, school: state.school }).total;
+  const exp = monthlyExpenses({ home: id, setup: state.setup, school: state.school, software: state.software }).total;
   return h.moveCost + exp * C.MOVE_RECOMMENDED_MONTHS + buyin * C.RECOMMENDED_BUYINS;
+}
+
+// ── Software ────────────────────────────────────────────────
+
+export function canBuySoftware(state: GameState, id: C.SoftwareId): string | null {
+  const sw = C.getSoftware(id);
+  if (state.software.includes(id)) return 'Ya lo tienes.';
+  if (sw.requires && !state.software.includes(sw.requires)) return `Necesitas antes: ${C.getSoftware(sw.requires).name}`;
+  if (state.bankroll < sw.price) return 'No tienes suficiente dinero.';
+  return null;
+}
+
+/** Compra una herramienta. Función pura. */
+export function buySoftware(state: GameState, id: C.SoftwareId): GameState {
+  const err = canBuySoftware(state, id);
+  if (err) throw new Error(err);
+  const sw = C.getSoftware(id);
+  return {
+    ...state,
+    bankroll: state.bankroll - sw.price,
+    software: [...state.software, id],
+    career: { ...state.career, spentEur: state.career.spentEur + sw.price },
+  };
+}
+
+/** Das de baja una herramienta (y las que dependen de ella). No se devuelve el dinero. */
+export function dropSoftware(state: GameState, id: C.SoftwareId): GameState {
+  const gone = new Set<C.SoftwareId>([id]);
+  for (const sw of C.SOFTWARE) if (sw.requires && gone.has(sw.requires)) gone.add(sw.id);
+  return { ...state, software: state.software.filter((x) => !gone.has(x)) };
 }

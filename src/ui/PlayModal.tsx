@@ -28,7 +28,7 @@ export default function PlayModal({ mode = 'play' }: { mode?: 'play' | 'stream' 
   const doAction = useStore((s) => s.doAction);
   const openModal = useStore((s) => s.openModal);
   const last = game.sessions[game.sessions.length - 1];
-  const fx = setupEffects(game.setup);
+  const fx = setupEffects(game.setup, game.software, game.profile.format);
   const maxHours = maxHoursThisWeek(game, 'play');
   const exhausted = isExhausted(game);
   const format = game.profile.format;

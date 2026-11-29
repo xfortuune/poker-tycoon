@@ -26,6 +26,7 @@ export type ModalId =
   | 'school'
   | 'contracts'
   | 'achievements'
+  | 'rakeback'
   | null;
 export type Speed = 1 | 2 | 4;
 

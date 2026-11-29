@@ -2,8 +2,11 @@ import { useState } from 'react';
 import * as C from '../game/config';
 import type { HomeId, UpgradeEffects } from '../game/config';
 import {
+  buySoftware,
   canBuy,
+  canBuySoftware,
   canMove,
+  dropSoftware,
   currentItem,
   getHome,
   homeIndex,
@@ -14,13 +17,24 @@ import {
   weeklyRecovery,
 } from '../game/setup';
 import { buyinEur } from '../game/simulation';
+import { SKILL_LABELS } from '../game/skills';
 import { useStore } from '../store';
 import { d1, eur } from './format';
 import Modal from './Modal';
 
-type Tab = 'mejoras' | 'vivienda' | 'gastos';
+type Tab = 'mejoras' | 'software' | 'vivienda' | 'gastos';
 
-const ICONS: Record<C.UpgradeCategory, string> = { silla: '🪑', monitores: '🖥️', pc: '💻', software: '📊' };
+const ICONS: Record<C.UpgradeCategory, string> = { silla: '🪑', monitores: '🖥️', pc: '💻' };
+
+function describeSoftware(sw: C.SoftwareConfig): string[] {
+  const out: string[] = [];
+  if (sw.skillBonus) out.push(`+${sw.skillBonus} de habilidad en mesa${sw.formats ? ' (solo torneos)' : ''}`);
+  if (sw.playXpMult) out.push(`+${Math.round((sw.playXpMult - 1) * 100)} % de experiencia jugando`);
+  for (const [k, v] of Object.entries(sw.study ?? {})) {
+    out.push(`Estudias ${SKILL_LABELS[k as keyof typeof SKILL_LABELS]} un ${Math.round((v - 1) * 100)} % más rápido`);
+  }
+  return out;
+}
 
 export function describeEffects(fx: UpgradeEffects): string[] {
   const out: string[] = [];
@@ -47,6 +61,7 @@ export default function ShopModal() {
   const game = useStore((s) => s.game)!;
   const openModal = useStore((s) => s.openModal);
   const buy = useStore((s) => s.buy);
+  const apply = useStore((s) => s.apply);
   const move = useStore((s) => s.move);
   const [tab, setTab] = useState<Tab>('mejoras');
   const [confirmMove, setConfirmMove] = useState<HomeId | null>(null);
@@ -61,6 +76,7 @@ export default function ShopModal() {
         {(
           [
             ['mejoras', '🛒 Setup'],
+            ['software', '💾 Software'],
             ['vivienda', '🏠 Vivienda'],
             ['gastos', '🧾 Gastos'],
           ] as [Tab, string][]
@@ -112,12 +128,59 @@ export default function ShopModal() {
         </div>
       )}
 
+      {tab === 'software' && (
+        <div className="shop-list">
+          {C.SOFTWARE.map((sw) => {
+            const owned = game.software.includes(sw.id);
+            const err = canBuySoftware(game, sw.id);
+            const useless = sw.formats && !sw.formats.includes(game.profile.format);
+            return (
+              <div key={sw.id} className={`shop-item ${owned ? 'current' : ''}`}>
+                <div className="shop-icon">{sw.icon}</div>
+                <div className="shop-main">
+                  <strong>{sw.name}</strong>
+                  <span className="muted small">{sw.desc}</span>
+                  <span className="pos small">{describeSoftware(sw).join(' · ')}</span>
+                  {sw.monthly > 0 && <span className="neg small">Suscripción: {eur(sw.monthly)}/mes</span>}
+                  {sw.requires && !owned && <span className="muted small">Requiere: {C.getSoftware(sw.requires).name}</span>}
+                  {useless && <span className="warning-inline small">Solo sirve en torneos (MTT y Sit & Go).</span>}
+                </div>
+                <div className="shop-buy">
+                  {owned ? (
+                    <>
+                      <span className="gold small">Lo tienes ✓</span>
+                      {sw.monthly > 0 && (
+                        <button
+                          className="btn small"
+                          onClick={() => apply((g) => dropSoftware(g, sw.id), `Has dado de baja: ${sw.name}.`)}
+                        >
+                          Dar de baja
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      className="btn primary small"
+                      disabled={!!err}
+                      title={err ?? undefined}
+                      onClick={() => apply((g) => buySoftware(g, sw.id), `Has comprado: ${sw.name}.`)}
+                    >
+                      {sw.price > 0 ? eur(sw.price) : 'Suscribirse'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {tab === 'vivienda' && (
         <div className="shop-list">
           {C.HOMES.map((h) => {
             const here = h.id === game.home;
             const err = canMove(game, h.id);
-            const hExp = monthlyExpenses({ home: h.id, setup: game.setup, school: game.school }).total;
+            const hExp = monthlyExpenses({ home: h.id, setup: game.setup, school: game.school, software: game.software }).total;
             const rec = moveRecommendation(game, h.id, buyinEur(lastLimit));
             const better = homeIndex(h.id) > homeIndex(game.home);
             return (

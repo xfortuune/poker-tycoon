@@ -69,6 +69,19 @@ describe('perfil y trasfondo', () => {
   });
 });
 
+describe('migración a software por separado', () => {
+  it('el software antiguo por niveles se convierte en herramientas', () => {
+    const g = newGame(3) as unknown as Record<string, unknown>;
+    const old: Record<string, unknown> = { ...g, version: 5, setup: { silla: 1, monitores: 0, pc: 0, software: 2 } };
+    delete old.software;
+    delete old.rakeback;
+    const { state } = deserialize(JSON.stringify({ game: 'poker-tycoon', version: 5, savedAt: 1, state: old }));
+    expect(state.setup).toEqual({ silla: 1, monitores: 0, pc: 0 });
+    expect(state.software).toEqual(['tracker', 'hud', 'equity']);
+    expect(state.rakeback.pending).toBe(0);
+  });
+});
+
 describe('especialidades', () => {
   it('cada especialidad tiene su buy-in y su nombre de nivel', () => {
     expect(buyinEur('NL25')).toBe(25);

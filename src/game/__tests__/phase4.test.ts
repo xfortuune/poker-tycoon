@@ -147,8 +147,8 @@ describe('staking', () => {
     expect(validateAction(g, { type: 'play', limit: 'NL100', tables: 2, hours: 10 })).toBeNull();
     const r = runWeek(g, { type: 'play', limit: 'NL100', tables: 2, hours: 10 });
     expect(r.after.staking.monthPnl).toBeCloseTo(r.play!.netEur, 6);
-    // Tu bankroll solo cambia por el rakeback (y gastos si es fin de mes)
-    const expected = g.bankroll + r.play!.rakebackEur - (r.expenses?.total ?? 0) + (r.staking?.toPlayer ?? 0);
+    // Tu bankroll no cambia por el resultado: solo por el rakeback cobrado y los gastos de fin de mes
+    const expected = g.bankroll + (r.rakebackPaid ?? 0) - (r.expenses?.total ?? 0) + (r.staking?.toPlayer ?? 0);
     expect(r.after.bankroll).toBeCloseTo(expected, 6);
   });
 

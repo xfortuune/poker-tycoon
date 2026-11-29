@@ -1,6 +1,14 @@
-import type { BackgroundId, FormatId, HairStyle, HomeId, LimitId, PetId, StreamGearId, UpgradeCategory } from './config';
+import type { BackgroundId, FormatId, HairStyle, HomeId, LimitId, PetId, SoftwareId, StreamGearId, UpgradeCategory } from './config';
 
-export type { BackgroundId, FormatId, HairStyle, HomeId, LimitId, PetId, StreamGearId, UpgradeCategory };
+export type { BackgroundId, FormatId, HairStyle, HomeId, LimitId, PetId, SoftwareId, StreamGearId, UpgradeCategory };
+
+/** Rakeback: se acumula sesión a sesión y se cobra a final de mes */
+export interface RakebackState {
+  pending: number;
+  paidTotal: number;
+  /** Último pago mensual (€) */
+  lastPaid: number;
+}
 
 export interface Appearance {
   hair: HairStyle;
@@ -137,6 +145,9 @@ export interface GameState {
   moral: number;
   home: HomeId;
   setup: Setup;
+  /** Herramientas de software compradas */
+  software: SoftwareId[];
+  rakeback: RakebackState;
   downswing: DownswingState;
   stream: StreamState;
   coaching: CoachingState;
@@ -238,6 +249,8 @@ export interface WeekResult {
   sponsorSalary?: number;
   /** Esta semana termina la partida (10 años) */
   gameOver?: boolean;
+  /** Rakeback cobrado este fin de mes */
+  rakebackPaid?: number;
   /** Gastos del mes, si esta semana tocaba pagarlos */
   expenses?: ExpensesBreakdown;
   busted: boolean;

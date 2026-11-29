@@ -5,9 +5,7 @@ import { block, box, type Ctx, dither, ellipse, lcg, lighting, P, px, shadow, sp
 import type { Appearance } from '../game/types';
 import { drawPet, HEAD_BACKS, lookColors } from './look';
 import {
-  ARM,
   FACE_SLEEP,
-  HAND,
   PLANT_OUT,
   PLANT_PAL,
   PLANT_SMALL,
@@ -278,36 +276,40 @@ function drawHabitacion(ctx: Ctx, t: number) {
     px(ctx, P.r2, ix + 3, iy + 15, 8, 1);
   });
 
-  // Estantería
-  bookshelf(ctx, 248, 4, 40, 60, 11);
+  // Estantería: apoyada en el suelo delante de la pared, no empotrada
+  shadow(ctx, 268, 77, 23, 3, 0.32);
+  bookshelf(ctx, 248, 16, 40, 60, 11);
 
   // Cama
   shadow(ctx, 41, 114, 36, 4);
-  // Cabecero con postes torneados
-  px(ctx, P.out, 8, 42, 66, 16);
-  px(ctx, P.w3, 9, 43, 64, 14);
-  px(ctx, P.w4, 9, 43, 64, 1);
-  for (let i = 16; i < 68; i += 8) px(ctx, P.w2, i, 46, 3, 10);
-  for (const bx of [4, 72]) {
-    px(ctx, P.out, bx, 36, 7, 26);
-    px(ctx, P.w2, bx + 1, 37, 5, 24);
-    px(ctx, P.w4, bx + 1, 37, 1, 24);
-    ellipse(ctx, bx + 3, 36, 3, 2, P.w3);
+  // Cabecero bajo de madera con dos postes
+  px(ctx, P.out, 8, 48, 66, 11);
+  px(ctx, P.w3, 9, 49, 64, 9);
+  px(ctx, P.w4, 9, 49, 64, 1);
+  for (let i = 14; i < 70; i += 7) px(ctx, P.w2, i, 51, 2, 6);
+  for (const bx of [5, 71]) {
+    px(ctx, P.out, bx, 44, 6, 18);
+    px(ctx, P.w2, bx + 1, 45, 4, 16);
+    px(ctx, P.w4, bx + 1, 45, 1, 16);
+    px(ctx, P.out, bx, 43, 6, 2);
+    px(ctx, P.w3, bx + 1, 43, 4, 1);
   }
   block(ctx, 8, 56, 66, 52, 44, { top: P.c2, topLight: P.white, front: P.w2, frontDark: P.w1 }); // colchón
   // Almohada
   box(ctx, 14, 58, 26, 10, P.white, P.c0);
   px(ctx, P.c1, 15, 66, 24, 1);
-  // Edredón de patchwork
-  const quilt = [P.r2, P.c1, P.g3, P.b3, P.y2, P.r3];
+  // Edredón liso azul grisáceo con pespuntes y la sábana doblada arriba
+  const duvet = '#7d8fb0';
   px(ctx, P.out, 8, 70, 66, 31);
-  for (let qy = 0; qy < 5; qy++) {
-    for (let qx = 0; qx < 8; qx++) {
-      const c = quilt[(qx + qy * 3) % quilt.length];
-      px(ctx, c, 9 + qx * 8, 71 + qy * 6, 8, 6);
-      px(ctx, 'rgba(255,255,255,0.25)', 9 + qx * 8, 71 + qy * 6, 8, 1);
-    }
-  }
+  px(ctx, duvet, 9, 71, 64, 30);
+  px(ctx, '#95a6c4', 9, 71, 64, 2); // luz de arriba
+  px(ctx, '#95a6c4', 9, 71, 2, 30); // luz de la izquierda
+  px(ctx, '#66779a', 9, 98, 64, 3); // sombra de abajo
+  for (let qy = 79; qy < 98; qy += 8) for (let qx = 13; qx < 72; qx += 3) px(ctx, '#6c7ea1', qx, qy, 2, 1);
+  for (let qx = 25; qx < 72; qx += 16) for (let qy = 77; qy < 98; qy += 3) px(ctx, '#6c7ea1', qx, qy, 1, 2);
+  px(ctx, P.c2, 9, 71, 64, 4); // sábana doblada
+  px(ctx, P.white, 9, 71, 64, 1);
+  px(ctx, P.c0, 9, 75, 64, 1);
   px(ctx, P.out, 8, 101, 66, 1);
   px(ctx, P.w0, 9, 108, 3, 4);
   px(ctx, P.w0, 70, 108, 3, 4);
@@ -801,20 +803,13 @@ function chairBack(ctx: Ctx, level: number) {
 function drawSeated(ctx: Ctx, activity: Activity, chair: number, t: number, look: Appearance) {
   const c = lookColors(look);
   const typing = activity === 'play' || activity === 'stream' || activity === 'study' || activity === 'coach';
+  // Respira despacio en reposo; al jugar, los hombros se mueven un poco con el ritmo de las manos
   const fast = activity === 'play' || activity === 'stream';
-  const frame = typing ? Math.floor(t / (fast ? 110 : 420)) % 2 : 0;
-  const breathe = !typing && Math.floor(t / 1200) % 2 ? 1 : 0;
+  const breathe = typing ? (Math.floor(t / (fast ? 260 : 700)) % 4 === 0 ? 1 : 0) : Math.floor(t / 1200) % 2;
 
   chairBase(ctx, chair);
   chairSeat(ctx, chair);
-  // Manos sobre el teclado (por detrás de los brazos)
-  const liftL = frame;
-  const liftR = 1 - frame;
-  sprite(ctx, HAND, CX - 12, 54 - liftL, c.skin, c.skinOut);
-  sprite(ctx, HAND, CX + 9, 54 - liftR, c.skin, c.skinOut, true);
-  // Antebrazos apoyados en la mesa; el derecho queda en sombra
-  sprite(ctx, ARM, CX - 22, 56, c.hood, c.hoodOut);
-  sprite(ctx, ARM, CX + 11, 56, c.hoodShade, c.hoodOut, true);
+  // Solo se ven la espalda y los hombros: los brazos quedan delante del cuerpo, ocultos
   // Espalda (detrás del respaldo)
   sprite(ctx, TORSO_BACK, CX - 14, 59 + breathe, c.hood, c.hoodOut);
   chairBack(ctx, chair);

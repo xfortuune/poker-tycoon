@@ -83,7 +83,7 @@ export function validateAction(state: GameState, action: WeekAction): string | n
     }
   }
   if (action.type === 'play' || action.type === 'stream') {
-    const fx = setupEffects(state.setup);
+    const fx = setupEffects(state.setup, state.software, state.profile.format);
     if (action.tables < C.MIN_TABLES || action.tables > fx.maxTables) {
       return `Tu ordenador solo aguanta ${fx.maxTables} mesas`;
     }
@@ -112,10 +112,10 @@ export function bankrollFor(state: GameState, limit: GameState['staking']['limit
 
 /** Ganancia de estudio con el software y la moral actuales */
 export function studyGainFor(state: GameState, topic: keyof Skills, hours: number): number {
-  const fx = setupEffects(state.setup);
+  const fx = setupEffects(state.setup, state.software, state.profile.format);
   const moralMult = state.moral < C.MORAL_LOW_STUDY ? C.MORAL_LOW_STUDY_MULT : 1;
   const bg = C.getBackground(state.profile.background);
-  return studyGain(state.skills[topic], hours) * fx.studyMult * moralMult * bg.studyMult;
+  return studyGain(state.skills[topic], hours) * fx.studyMult * fx.study[topic] * moralMult * bg.studyMult;
 }
 
 /**
@@ -128,7 +128,7 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
 
   const rng = new Rng(state.rng);
   const messages: string[] = [];
-  const fx = setupEffects(state.setup);
+  const fx = setupEffects(state.setup, state.software, state.profile.format);
   const recovery = weeklyRecovery(state);
   let s: GameState = {
     ...state,
@@ -136,6 +136,7 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
     limitStats: { ...state.limitStats },
     career: { ...state.career },
     downswing: { ...state.downswing },
+    rakeback: { ...state.rakeback },
   };
   let play: PlayOutcome | undefined;
   let stream: StreamOutcome | undefined;
@@ -185,11 +186,12 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
     s.rakeHistory = pushRake(s.rakeHistory, rakeEur);
     const vip = vipLevelFor(s.rakeHistory.reduce((a, b) => a + b, 0));
     const rakebackEur = rakeEur * vip.rakeback;
+    // El rakeback se acumula y la sala lo paga a final de mes
+    s.rakeback.pending += rakebackEur;
     if (staked) {
       s.staking = { ...s.staking, bank: s.staking.bank + netEur, monthPnl: s.staking.monthPnl + netEur };
-      s.bankroll += rakebackEur;
     } else {
-      s.bankroll += netEur + rakebackEur;
+      s.bankroll += netEur;
     }
 
     // Estadísticas del límite (downswing medido tramo a tramo)
@@ -250,7 +252,7 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
       },
     ];
 
-    Object.assign(skillDelta, playXp(s.skills, sim.hands));
+    Object.assign(skillDelta, playXp(s.skills, sim.hands * fx.playXpMult));
 
     s.energy = clamp(sim.endEnergy + recovery, 0, 100);
     s.tilt = clamp(sim.endTilt - tiltDecay(s), 0, 100);
@@ -328,6 +330,14 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
   let expenses: ExpensesBreakdown | undefined;
   let sponsorSalary: number | undefined;
   let staking: StakingSettlement | undefined;
+  let rakebackPaid: number | undefined;
+  if (monthEnd && s.rakeback.pending > 0) {
+    rakebackPaid = round2(s.rakeback.pending);
+    s.bankroll += s.rakeback.pending;
+    s.rakeback = { pending: 0, paidTotal: s.rakeback.paidTotal + s.rakeback.pending, lastPaid: rakebackPaid };
+    const vipNow = vipLevelFor(s.rakeHistory.reduce((a, b) => a + b, 0));
+    messages.push(`💰 La sala te paga ${fmtEur(rakebackPaid)} de rakeback (nivel ${vipNow.name}).`);
+  }
   if (monthEnd) {
     sponsorSalary = applySponsorMonth(s, messages);
     staking = applyStakingMonth(s);
@@ -345,7 +355,8 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
 
   // Bancarrota: sin dinero para un buy-in del límite más bajo
   let busted = false;
-  if (s.bankroll < buyinEur(C.LIMITS[0].id, s.profile.format)) {
+  // (el rakeback pendiente cuenta: la sala te lo va a pagar a final de mes)
+  if (s.bankroll + s.rakeback.pending < buyinEur(C.LIMITS[0].id, s.profile.format)) {
     busted = true;
     const kept: Skills = { ...s.skills };
     for (const id of SKILL_IDS) kept[id] = bustSkill(s.skills[id]);
@@ -409,6 +420,7 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
     sponsorSalary,
     gameOver,
     expenses,
+    ...(rakebackPaid ? { rakebackPaid } : {}),
     busted,
     messages,
   };

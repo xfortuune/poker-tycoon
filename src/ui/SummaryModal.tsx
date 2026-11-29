@@ -110,7 +110,7 @@ export default function SummaryModal() {
             </div>
             <div className="kpi">
               <span>
-                Rakeback ({p.vipLevel}, {pct(p.rakebackRate)})
+                Rakeback ({p.vipLevel}, {pct(p.rakebackRate)}) · a fin de mes
               </span>
               <strong className="pos">{signedEur(p.rakebackEur)}</strong>
             </div>

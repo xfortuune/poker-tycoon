@@ -6,14 +6,24 @@ import * as C from './config';
 import { coachDemand, coachUnlocked } from './coaching';
 import { pendingOptions, resolveEvent } from './events';
 import { createCourse, hireCoach, monthlySchoolCosts, openSchool, schoolMissing } from './school';
-import { buyUpgrade, canBuy, canMove, monthlyExpenses, moveHome, moveRecommendation, setupEffects } from './setup';
+import {
+  buySoftware,
+  buyUpgrade,
+  canBuy,
+  canBuySoftware,
+  canMove,
+  monthlyExpenses,
+  moveHome,
+  moveRecommendation,
+  setupEffects,
+} from './setup';
 import { buyinEur, buyinsFor, expectedWinrate } from './simulation';
 import { buyGear, canBuyGear, streamMissing } from './streaming';
 import type { GameState, LimitId, SkillId, WeekAction } from './types';
 import { bankrollFor, maxHoursThisWeek } from './week';
 
 function bestLimit(s: GameState): { limit: LimitId; wr: number } | null {
-  const fx = setupEffects(s.setup);
+  const fx = setupEffects(s.setup, s.software, s.profile.format);
   let best: { limit: LimitId; wr: number } | null = null;
   for (const l of C.LIMITS) {
     const staked = s.staking.active && s.staking.limit === l.id;
@@ -42,9 +52,14 @@ function reserve(s: GameState): number {
 /** Compras instantáneas: setup, equipo de streaming, mudanzas y escuela */
 export function botShop(s: GameState): GameState {
   const spare = () => s.bankroll - reserve(s) * 1.5;
-  for (const cat of ['monitores', 'pc', 'software', 'silla'] as const) {
+  for (const cat of ['monitores', 'pc', 'silla'] as const) {
     const next = C.UPGRADES[cat][s.setup[cat] + 1];
     if (next && !canBuy(s, cat) && spare() > next.price) s = buyUpgrade(s, cat);
+  }
+  for (const id of ['tracker', 'equity', 'hud', 'icm', 'solver'] as const) {
+    const sw = C.getSoftware(id);
+    if (sw.formats && !sw.formats.includes(s.profile.format)) continue;
+    if (!canBuySoftware(s, id) && spare() > sw.price + sw.monthly * 12) s = buySoftware(s, id);
   }
   if (s.career.maxLimitIndex >= C.STREAM_UNLOCK_LIMIT_INDEX) {
     for (const id of ['micro', 'camara', 'luz'] as const) {
@@ -95,7 +110,7 @@ export function botAction(s: GameState): WeekAction {
   if (coachUnlocked(s) && s.week % 5 === 1) {
     return { type: 'coach', hours: Math.max(C.MIN_COACH_HOURS, Math.min(coachDemand(s), maxHoursThisWeek(s, 'study'), C.MAX_COACH_HOURS)) };
   }
-  const fx = setupEffects(s.setup);
+  const fx = setupEffects(s.setup, s.software, s.profile.format);
   const hours = Math.min(s.energy > 80 ? 35 : 28, maxHoursThisWeek(s, 'play'));
   const type = streamMissing(s).length === 0 ? 'stream' : 'play';
   return { type, limit: best.limit, tables: fx.comfortTables, hours };

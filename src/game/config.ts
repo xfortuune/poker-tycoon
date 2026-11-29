@@ -162,7 +162,7 @@ export const MORAL_LOW_STUDY = 30;
 export const MORAL_LOW_STUDY_MULT = 0.8;
 
 // ── Mejoras del setup ───────────────────────────────────────
-export type UpgradeCategory = 'silla' | 'monitores' | 'pc' | 'software';
+export type UpgradeCategory = 'silla' | 'monitores' | 'pc';
 
 export interface UpgradeEffects {
   /** Mesas sin penalización */
@@ -194,7 +194,6 @@ export const UPGRADE_CATEGORIES: { id: UpgradeCategory; name: string }[] = [
   { id: 'silla', name: 'Silla' },
   { id: 'monitores', name: 'Monitores' },
   { id: 'pc', name: 'Ordenador' },
-  { id: 'software', name: 'Software' },
 ];
 
 export const UPGRADES: Record<UpgradeCategory, UpgradeItem[]> = {
@@ -215,12 +214,6 @@ export const UPGRADES: Record<UpgradeCategory, UpgradeItem[]> = {
     { name: 'PC de sobremesa', price: 600, monthly: 0, desc: 'Hasta 6 mesas y menos esperas.', effects: { maxTables: 6, handsMult: 1.05 } },
     { name: 'PC gaming', price: 1800, monthly: 0, desc: 'Hasta 8 mesas, todo fluido.', effects: { maxTables: 8, handsMult: 1.1 } },
     { name: 'Workstation', price: 5000, monthly: 0, desc: 'Ni un segundo de lag.', effects: { maxTables: 8, handsMult: 1.15 } },
-  ],
-  software: [
-    { name: 'Sin software', price: 0, monthly: 0, desc: 'Juegas a pelo.', effects: {} },
-    { name: 'Tracker con HUD', price: 60, monthly: 0, desc: 'Estadísticas de los rivales en pantalla.', effects: { skillBonus: 2 } },
-    { name: 'Tracker + HUD avanzado', price: 200, monthly: 5, desc: 'Popups y notas automáticas.', effects: { skillBonus: 4 } },
-    { name: 'Tracker + solver', price: 450, monthly: 15, desc: 'Estudias con un solver GTO.', effects: { skillBonus: 5, studyMult: 1.3 } },
   ],
 };
 
@@ -271,7 +264,7 @@ export const WEEK_DURATION_MS = 4000;
 // ── Guardado ────────────────────────────────────────────────
 export const SAVE_SLOTS = 3;
 export const SAVE_KEY_PREFIX = 'poker-tycoon-slot-';
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 // ── Fama ────────────────────────────────────────────────────
 /** fama = 8·log10(1+seguidores) + 4·(índice del límite máximo + 1) + 0,15·reputación + bonus escuela */
@@ -479,6 +472,8 @@ export interface FormatConfig {
   name: string;
   short: string;
   desc: string;
+  /** Resumen de una línea para la creación de personaje */
+  tagline: string;
   /** Buy-in en € de cada nivel (mismo orden que LIMITS) */
   buyins: number[];
   /** Buy-ins recomendados para jugar un nivel */
@@ -497,6 +492,7 @@ export const FORMATS: Record<FormatId, FormatConfig> = {
     name: 'Cash games',
     short: 'Cash',
     desc: 'Mesas de dinero real con ciegas fijas. Varianza moderada y progreso constante.',
+    tagline: 'Ciegas fijas, varianza moderada, progreso constante.',
     buyins: [2, 5, 10, 25, 50, 100, 200, 500, 1000, 2000],
     recommendedBuyins: 30,
     perHour: 0,
@@ -508,6 +504,7 @@ export const FORMATS: Record<FormatId, FormatConfig> = {
     name: 'Torneos MTT',
     short: 'MTT',
     desc: 'Torneos multimesa de cientos de jugadores. Buy-ins baratos, rachas largas sin cobrar y premios enormes.',
+    tagline: 'Cientos de jugadores: rachas largas y premios enormes.',
     buyins: [0.5, 1, 2.5, 5, 11, 22, 55, 109, 215, 530],
     recommendedBuyins: 100,
     perHour: 0.4,
@@ -519,6 +516,7 @@ export const FORMATS: Record<FormatId, FormatConfig> = {
     name: 'Sit & Go',
     short: 'SNG',
     desc: 'Torneos de una mesa de 9 jugadores; cobran los 3 primeros. Varianza intermedia y mucho volumen.',
+    tagline: 'Una mesa de 9, cobran 3: mucho volumen.',
     buyins: [1, 2, 5, 10, 25, 50, 100, 200, 500, 1000],
     recommendedBuyins: 50,
     perHour: 1.5,
@@ -590,3 +588,42 @@ export const HAIR_COLORS = 6;
 export const SKIN_TONES = 5;
 export const HOODIE_COLORS = 8;
 export const NAME_MAX = 16;
+
+// ── Software (se compra cada herramienta por separado) ──────
+export type SoftwareId = 'tracker' | 'hud' | 'equity' | 'trainer' | 'solver' | 'icm' | 'mental';
+
+export interface SoftwareConfig {
+  id: SoftwareId;
+  icon: string;
+  name: string;
+  desc: string;
+  price: number;
+  /** Suscripción mensual (€) */
+  monthly: number;
+  /** Herramienta necesaria antes de comprarla */
+  requires?: SoftwareId;
+  /** Puntos de habilidad efectiva en mesa */
+  skillBonus?: number;
+  /** Solo da el bonus de mesa en estas especialidades */
+  formats?: FormatId[];
+  /** Multiplicador de la experiencia por manos jugadas */
+  playXpMult?: number;
+  /** Multiplicador del estudio por habilidad */
+  study?: Partial<Record<'preflop' | 'postflop' | 'lectura' | 'mental', number>>;
+}
+
+export const SOFTWARE: SoftwareConfig[] = [
+  { id: 'tracker', icon: '🗂️', name: 'Tracker de manos', desc: 'Guarda todas tus manos y estadísticas: aprendes más de lo que juegas.', price: 60, monthly: 0, skillBonus: 1, playXpMult: 1.25 },
+  { id: 'hud', icon: '📊', name: 'HUD de mesa', desc: 'Las estadísticas de cada rival encima de su asiento.', price: 120, monthly: 5, requires: 'tracker', skillBonus: 2 },
+  { id: 'equity', icon: '🧮', name: 'Calculadora de rangos y equity', desc: 'Enfrenta rangos contra flops y calcula equities, al estilo de las calculadoras clásicas.', price: 40, monthly: 0, skillBonus: 0.5, study: { preflop: 1.15, postflop: 1.15 } },
+  { id: 'trainer', icon: '🎯', name: 'Entrenador de preflop', desc: 'Ejercicios diarios de rangos de apertura y 3-bet.', price: 90, monthly: 8, study: { preflop: 1.4 } },
+  { id: 'solver', icon: '🧠', name: 'Solver GTO', desc: 'Calcula estrategias de equilibrio para estudiar el postflop a fondo.', price: 400, monthly: 15, skillBonus: 1, study: { postflop: 1.4, lectura: 1.15 } },
+  { id: 'icm', icon: '🏆', name: 'Calculadora ICM', desc: 'Decisiones de push/fold y burbuja en torneos.', price: 70, monthly: 5, skillBonus: 1.5, formats: ['mtt', 'sng'], study: { preflop: 1.1 } },
+  { id: 'mental', icon: '🧘', name: 'App de mental game', desc: 'Rutinas de respiración y diario de tilt.', price: 0, monthly: 6, study: { mental: 1.4 } },
+];
+
+export function getSoftware(id: SoftwareId): SoftwareConfig {
+  const sw = SOFTWARE.find((x) => x.id === id);
+  if (!sw) throw new Error(`Software desconocido: ${id}`);
+  return sw;
+}

@@ -60,7 +60,7 @@ export function migrate(state: GameState, from: number): GameState {
       ...s,
       moral: C.HOMES[0].moral,
       home: 'habitacion',
-      setup: { silla: 0, monitores: 0, pc: 0, software: 0 },
+      setup: { silla: 0, monitores: 0, pc: 0 },
       downswing: { cumBI: 0, peakBI: 0, announced: 0 },
       career: {
         ...s.career,
@@ -103,6 +103,18 @@ export function migrate(state: GameState, from: number): GameState {
   if (from < 5) {
     // Creación de personaje: nombre, apariencia, especialidad y trasfondo
     s = { ...s, profile: s.profile ?? defaultProfile() };
+  }
+  if (from < 6) {
+    // Software por separado y rakeback mensual
+    const old = (s.setup as unknown as { software?: number }).software ?? 0;
+    const owned: C.SoftwareId[][] = [[], ['tracker', 'hud'], ['tracker', 'hud', 'equity'], ['tracker', 'hud', 'equity', 'solver']];
+    const { silla, monitores, pc } = s.setup;
+    s = {
+      ...s,
+      setup: { silla, monitores, pc },
+      software: owned[Math.min(3, Math.max(0, old))],
+      rakeback: { pending: 0, paidTotal: s.career?.rakebackEur ?? 0, lastPaid: 0 },
+    };
   }
   return { ...s, version: C.SAVE_VERSION };
 }

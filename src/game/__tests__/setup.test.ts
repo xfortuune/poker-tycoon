@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import * as C from '../config';
 import { deserialize } from '../save';
 import {
+  buySoftware,
+  canBuySoftware,
+  dropSoftware,
   buyUpgrade,
   canMove,
   isMonthEnd,
@@ -59,14 +62,25 @@ describe('setup', () => {
   it('el solver hace que estudies más rápido y el HUD da habilidad', () => {
     let g = rich();
     const before = studyGainFor(g, 'postflop', 20);
-    for (let i = 0; i < 3; i++) g = buyUpgrade(g, 'software');
-    expect(studyGainFor(g, 'postflop', 20)).toBeCloseTo(before * 1.3, 6);
-    expect(setupEffects(g.setup).skillBonus).toBe(5);
+    g = buySoftware(buySoftware(g, 'solver'), 'tracker');
+    expect(studyGainFor(g, 'postflop', 20)).toBeCloseTo(before * 1.4, 6);
+    expect(canBuySoftware(rich(), 'hud')).toMatch('Tracker');
+    g = buySoftware(g, 'hud');
+    expect(setupEffects(g.setup, g.software).skillBonus).toBe(4);
   });
 
-  it('la suscripción del software suma a los gastos del mes', () => {
+  it('la calculadora ICM solo ayuda en torneos', () => {
+    const g = buySoftware(rich(), 'icm');
+    expect(setupEffects(g.setup, g.software, 'cash').skillBonus).toBe(0);
+    expect(setupEffects(g.setup, g.software, 'mtt').skillBonus).toBe(1.5);
+  });
+
+  it('la suscripción del software suma a los gastos del mes y se puede dar de baja', () => {
     let g = rich();
-    for (let i = 0; i < 3; i++) g = buyUpgrade(g, 'software');
+    g = buySoftware(buySoftware(buySoftware(g, 'tracker'), 'hud'), 'solver');
+    expect(monthlyExpenses(g).subscriptions).toBe(20);
+    g = dropSoftware(g, 'tracker');
+    expect(g.software).toEqual(['solver']);
     expect(monthlyExpenses(g).subscriptions).toBe(15);
   });
 });
@@ -143,7 +157,7 @@ describe('migración', () => {
     const { state } = deserialize(json);
     expect(state.version).toBe(C.SAVE_VERSION);
     expect(state.home).toBe('habitacion');
-    expect(state.setup).toEqual({ silla: 0, monitores: 0, pc: 0, software: 0 });
+    expect(state.setup).toEqual({ silla: 0, monitores: 0, pc: 0 });
     expect(() => runWeek(state, { type: 'play', limit: 'NL2', tables: 2, hours: 10 })).not.toThrow();
   });
 });

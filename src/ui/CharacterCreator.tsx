@@ -71,7 +71,17 @@ function Preview({ look }: { look: Appearance }) {
   return <canvas ref={ref} width={PW} height={PH} className="creator-preview" aria-label="Vista previa del personaje" />;
 }
 
-function Swatches({ colors, value, onChange, label }: { colors: string[]; value: number; onChange: (i: number) => void; label: string }) {
+function Swatches({
+  colors,
+  value,
+  onChange,
+  label,
+}: {
+  colors: string[];
+  value: number;
+  onChange: (i: number) => void;
+  label: string;
+}) {
   return (
     <div className="swatches" role="radiogroup" aria-label={label}>
       {colors.map((c, i) => (
@@ -118,35 +128,36 @@ export default function CharacterCreator({ onStart, onCancel }: { onStart: (p: P
             >
               🎲 Aleatorio
             </button>
+            <div className="creator-form">
+              <fieldset>
+                <legend>Identidad</legend>
+                <label className="field">
+                  <span>Nombre</span>
+                  <input
+                    value={p.name}
+                    maxLength={C.NAME_MAX}
+                    placeholder="Jugador"
+                    onChange={(e) => setP({ ...p, name: e.target.value })}
+                    autoFocus
+                  />
+                </label>
+                <label className="field">
+                  <span>Nick en las salas</span>
+                  <input
+                    value={p.nick}
+                    maxLength={C.NAME_MAX}
+                    placeholder={name || 'Jugador'}
+                    onChange={(e) => setP({ ...p, nick: e.target.value.replace(/\s/g, '') })}
+                  />
+                </label>
+              </fieldset>
+            </div>
           </div>
 
           <div className="creator-form">
             <fieldset>
-              <legend>Identidad</legend>
-              <label className="field">
-                <span>Nombre</span>
-                <input
-                  value={p.name}
-                  maxLength={C.NAME_MAX}
-                  placeholder="Jugador"
-                  onChange={(e) => setP({ ...p, name: e.target.value })}
-                  autoFocus
-                />
-              </label>
-              <label className="field">
-                <span>Nick en las salas</span>
-                <input
-                  value={p.nick}
-                  maxLength={C.NAME_MAX}
-                  placeholder={name || 'Jugador'}
-                  onChange={(e) => setP({ ...p, nick: e.target.value.replace(/\s/g, '') })}
-                />
-              </label>
-            </fieldset>
-
-            <fieldset>
               <legend>Especialidad</legend>
-              <div className="option-cards three">
+              <div className="option-cards formats">
                 {C.FORMAT_IDS.map((id) => {
                   const f = C.FORMATS[id];
                   return (
@@ -157,9 +168,12 @@ export default function CharacterCreator({ onStart, onCancel }: { onStart: (p: P
                       onClick={() => setP({ ...p, format: id })}
                     >
                       <strong>{f.name}</strong>
-                      <span>{f.desc}</span>
+                      <span className="small" title={f.desc}>
+                        {f.tagline}
+                      </span>
                       <em>
-                        Empiezas en {limitName('NL2', id)} · buy-in {eur(buyinEur('NL2', id))} · {f.recommendedBuyins} BI recomendados
+                        Empiezas en {limitName('NL2', id)} · buy-in {eur(buyinEur('NL2', id))} · {f.recommendedBuyins} BI
+                        recomendados
                       </em>
                     </button>
                   );
@@ -169,7 +183,7 @@ export default function CharacterCreator({ onStart, onCancel }: { onStart: (p: P
 
             <fieldset>
               <legend>Trasfondo</legend>
-              <div className="option-cards">
+              <div className="option-cards backgrounds">
                 {C.BACKGROUNDS.map((b) => (
                   <button
                     key={b.id}
@@ -184,17 +198,19 @@ export default function CharacterCreator({ onStart, onCancel }: { onStart: (p: P
                 ))}
               </div>
             </fieldset>
+          </div>
 
+          <div className="creator-form">
             <fieldset>
               <legend>Apariencia</legend>
               <div className="look-row">
                 <span>Peinado</span>
-                <div className="chips">
+                <div className="picks">
                   {C.HAIR_STYLES.map((h) => (
                     <button
                       key={h.id}
                       type="button"
-                      className={`chip ${p.look.hair === h.id ? 'on' : ''}`}
+                      className={`pick ${p.look.hair === h.id ? 'on' : ''}`}
                       onClick={() => setLook({ hair: h.id })}
                     >
                       {h.name}
@@ -204,21 +220,41 @@ export default function CharacterCreator({ onStart, onCancel }: { onStart: (p: P
               </div>
               <div className="look-row">
                 <span>Pelo</span>
-                <Swatches label="Color de pelo" colors={HAIR_PALETTES.map((h) => h.ramp.l)} value={p.look.hairColor} onChange={(i) => setLook({ hairColor: i })} />
+                <Swatches
+                  label="Color de pelo"
+                  colors={HAIR_PALETTES.map((h) => h.ramp.l)}
+                  value={p.look.hairColor}
+                  onChange={(i) => setLook({ hairColor: i })}
+                />
               </div>
               <div className="look-row">
                 <span>Piel</span>
-                <Swatches label="Tono de piel" colors={SKIN_PALETTES.map((s) => s.s)} value={p.look.skin} onChange={(i) => setLook({ skin: i })} />
+                <Swatches
+                  label="Tono de piel"
+                  colors={SKIN_PALETTES.map((s) => s.s)}
+                  value={p.look.skin}
+                  onChange={(i) => setLook({ skin: i })}
+                />
               </div>
               <div className="look-row">
                 <span>Sudadera</span>
-                <Swatches label="Color de la sudadera" colors={HOODIE_PALETTES.map((h) => h.ramp.m)} value={p.look.hoodie} onChange={(i) => setLook({ hoodie: i })} />
+                <Swatches
+                  label="Color de la sudadera"
+                  colors={HOODIE_PALETTES.map((h) => h.ramp.m)}
+                  value={p.look.hoodie}
+                  onChange={(i) => setLook({ hoodie: i })}
+                />
               </div>
               <div className="look-row">
                 <span>Mascota</span>
-                <div className="chips">
+                <div className="picks">
                   {C.PETS.map((x) => (
-                    <button key={x.id} type="button" className={`chip ${p.look.pet === x.id ? 'on' : ''}`} onClick={() => setLook({ pet: x.id })}>
+                    <button
+                      key={x.id}
+                      type="button"
+                      className={`pick ${p.look.pet === x.id ? 'on' : ''}`}
+                      onClick={() => setLook({ pet: x.id })}
+                    >
                       {x.name}
                     </button>
                   ))}
