@@ -7,8 +7,11 @@ import {
   buyinsFor,
   expectedWinrate,
   handsFor,
+  handsPerTournament,
+  limitName,
   playEnergyCost,
   rateWinrate,
+  wrToRoi,
 } from '../game/simulation';
 import { expectedViewers } from '../game/streaming';
 import { isStakedLimit } from '../game/contracts';
@@ -28,8 +31,12 @@ export default function PlayModal({ mode = 'play' }: { mode?: 'play' | 'stream' 
   const fx = setupEffects(game.setup);
   const maxHours = maxHoursThisWeek(game, 'play');
   const exhausted = isExhausted(game);
+  const format = game.profile.format;
+  const fmt = C.FORMATS[format];
+  const rec = fmt.recommendedBuyins;
+  const tourney = format !== 'cash';
 
-  const [limit, setLimit] = useState<LimitId>(last && bankrollFor(game, last.limit) >= buyinEur(last.limit) ? last.limit : 'NL2');
+  const [limit, setLimit] = useState<LimitId>(last && bankrollFor(game, last.limit) >= buyinEur(last.limit, format) ? last.limit : 'NL2');
   const [tables, setTables] = useState(Math.min(last?.tables ?? 2, fx.maxTables));
   const [hours, setHours] = useState(Math.min(last?.hours ?? 20, maxHours));
 
@@ -37,7 +44,7 @@ export default function PlayModal({ mode = 'play' }: { mode?: 'play' | 'stream' 
   const cost = playEnergyCost(tables, hours, fx.energyCostMult) * (live ? C.STREAM_ENERGY_MULT : 1);
   const skillBonus = fx.skillBonus - (live ? C.STREAM_SKILL_PENALTY : 0);
   const stakedNow = isStakedLimit(game, limit);
-  const bis = buyinsFor(bankrollFor(game, limit), limit);
+  const bis = buyinsFor(bankrollFor(game, limit), limit, format);
   const energyAfter = Math.max(0, game.energy - cost);
 
   return (
@@ -50,12 +57,14 @@ export default function PlayModal({ mode = 'play' }: { mode?: 'play' | 'stream' 
         </p>
       )}
       <p className="hint">
-        Elige el límite. Se recomiendan al menos {C.RECOMMENDED_BUYINS} buy-ins (1 buy-in = 100 bb).
+        {tourney
+          ? `Elige el buy-in de tus ${fmt.name}. En torneos la varianza es enorme: se recomiendan al menos ${rec} buy-ins.`
+          : `Elige el límite. Se recomiendan al menos ${rec} buy-ins (1 buy-in = 100 bb).`}
       </p>
       <div className="limit-grid">
         {C.LIMITS.map((l) => {
           const staked = isStakedLimit(game, l.id);
-          const n = buyinsFor(bankrollFor(game, l.id), l.id);
+          const n = buyinsFor(bankrollFor(game, l.id), l.id, format);
           const locked = n < 1;
           const wr = expectedWinrate({
             skills: game.skills,
@@ -75,12 +84,16 @@ export default function PlayModal({ mode = 'play' }: { mode?: 'play' | 'stream' 
               onClick={() => setLimit(l.id)}
             >
               <strong>
-                {l.id}
+                {limitName(l.id, format)}
                 {staked && ' 💼'}
               </strong>
-              <span>{locked ? `🔒 ${eur(buyinEur(l.id))}` : `${Math.floor(n)} BI`}</span>
-              {!locked && <span className={`rating ${rating}`}>{RATING_LABEL[rating]}</span>}
-              {!locked && !staked && n < C.RECOMMENDED_BUYINS && <span className="warn-dot" title="Poco bankroll">!</span>}
+              <span>{locked ? `🔒 ${eur(buyinEur(l.id, format))}` : `${Math.floor(n)} BI`}</span>
+              {!locked && (
+                <span className={`rating ${rating}`} title={tourney ? `ROI esperado ${Math.round(wrToRoi(wr, l.id, format) * 100)} %` : `${wr.toFixed(1)} bb/100`}>
+                  {RATING_LABEL[rating]}
+                </span>
+              )}
+              {!locked && !staked && n < rec && <span className="warn-dot" title="Poco bankroll">!</span>}
             </button>
           );
         })}
@@ -103,7 +116,15 @@ export default function PlayModal({ mode = 'play' }: { mode?: 'play' | 'stream' 
 
       <div className="preview">
         <div>
-          Manos estimadas <strong>{num(hands)}</strong>
+          {tourney ? (
+            <>
+              Torneos estimados <strong>{num(Math.max(1, Math.round(hands / handsPerTournament(format))))}</strong>
+            </>
+          ) : (
+            <>
+              Manos estimadas <strong>{num(hands)}</strong>
+            </>
+          )}
         </div>
         <div>
           Energía <strong>{Math.round(game.energy)} → {Math.round(energyAfter)}</strong>
@@ -114,17 +135,17 @@ export default function PlayModal({ mode = 'play' }: { mode?: 'play' | 'stream' 
           </div>
         )}
         <div>
-          Bankroll en {limit} <strong className={bis < C.RECOMMENDED_BUYINS ? 'neg' : 'pos'}>{Math.floor(bis)} BI</strong>
+          Bankroll en {limitName(limit, format)} <strong className={bis < rec ? 'neg' : 'pos'}>{Math.floor(bis)} BI</strong>
         </div>
       </div>
       {exhausted && (
         <p className="warning">😵 Estás agotado: esta semana solo puedes jugar {C.EXHAUSTED_MAX_HOURS} h. Mejor descansa.</p>
       )}
       {stakedNow && (
-        <p className="hint">💼 Juegas {limit} con el dinero de tu backer ({eur(game.staking.bank)}).</p>
+        <p className="hint">💼 Juegas {limitName(limit, format)} con el dinero de tu backer ({eur(game.staking.bank)}).</p>
       )}
-      {!stakedNow && bis < C.RECOMMENDED_BUYINS && (
-        <p className="warning">⚠ Tienes menos de {C.RECOMMENDED_BUYINS} buy-ins para {limit}. Un downswing normal podría arruinarte.</p>
+      {!stakedNow && bis < rec && (
+        <p className="warning">⚠ Tienes menos de {rec} buy-ins para {limitName(limit, format)}. Un downswing normal podría arruinarte.</p>
       )}
       {energyAfter <= 0 ? (
         <p className="warning">⚠ No te llega la energía: te quedarás dormido antes de acabar la sesión.</p>

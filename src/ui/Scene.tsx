@@ -2,27 +2,15 @@ import { useEffect, useRef } from 'react';
 import type { HomeId } from '../game/config';
 import type { Setup, StreamGear } from '../game/types';
 import { block, box, type Ctx, dither, ellipse, lcg, lighting, P, px, shadow, sprite } from './pixel';
+import type { Appearance } from '../game/types';
+import { drawPet, HEAD_BACKS, lookColors } from './look';
 import {
   ARM,
-  ARM_SHADE_PAL,
-  CAT_OUT,
-  CAT_PAL,
-  CAT_SIT,
-  CAT_SLEEP,
-  CAT_TAIL_UP,
-  FACE_OUT,
-  FACE_PAL,
   FACE_SLEEP,
   HAND,
-  HEAD_BACK,
-  HEAD_OUT,
-  HEAD_PAL,
-  HOODIE,
-  HOODIE_OUT,
   PLANT_OUT,
   PLANT_PAL,
   PLANT_SMALL,
-  SKIN,
   SPADE,
   TORSO_BACK,
   TROPHY,
@@ -45,6 +33,7 @@ interface Props {
   setup: Setup;
   gear: StreamGear;
   schoolOpen: boolean;
+  look: Appearance;
 }
 
 const W = SCENE_W;
@@ -809,7 +798,8 @@ function chairBack(ctx: Ctx, level: number) {
   px(ctx, P.k0, 148, 87, 24, 2);
 }
 
-function drawSeated(ctx: Ctx, activity: Activity, chair: number, t: number) {
+function drawSeated(ctx: Ctx, activity: Activity, chair: number, t: number, look: Appearance) {
+  const c = lookColors(look);
   const typing = activity === 'play' || activity === 'stream' || activity === 'study' || activity === 'coach';
   const fast = activity === 'play' || activity === 'stream';
   const frame = typing ? Math.floor(t / (fast ? 110 : 420)) % 2 : 0;
@@ -820,17 +810,17 @@ function drawSeated(ctx: Ctx, activity: Activity, chair: number, t: number) {
   // Manos sobre el teclado (por detrás de los brazos)
   const liftL = frame;
   const liftR = 1 - frame;
-  sprite(ctx, HAND, CX - 12, 54 - liftL, SKIN, HEAD_OUT);
-  sprite(ctx, HAND, CX + 9, 54 - liftR, SKIN, HEAD_OUT, true);
+  sprite(ctx, HAND, CX - 12, 54 - liftL, c.skin, c.skinOut);
+  sprite(ctx, HAND, CX + 9, 54 - liftR, c.skin, c.skinOut, true);
   // Antebrazos apoyados en la mesa; el derecho queda en sombra
-  sprite(ctx, ARM, CX - 22, 56, HOODIE, HOODIE_OUT);
-  sprite(ctx, ARM, CX + 11, 56, ARM_SHADE_PAL, HOODIE_OUT, true);
+  sprite(ctx, ARM, CX - 22, 56, c.hood, c.hoodOut);
+  sprite(ctx, ARM, CX + 11, 56, c.hoodShade, c.hoodOut, true);
   // Espalda (detrás del respaldo)
-  sprite(ctx, TORSO_BACK, CX - 14, 59 + breathe, HOODIE, HOODIE_OUT);
+  sprite(ctx, TORSO_BACK, CX - 14, 59 + breathe, c.hood, c.hoodOut);
   chairBack(ctx, chair);
   // Cabeza
   const hy = 47 + breathe;
-  sprite(ctx, HEAD_BACK, CX - 8, hy, HEAD_PAL, HEAD_OUT);
+  sprite(ctx, HEAD_BACKS[look.hair], CX - 8, hy, c.head, c.headOut);
   if (activity === 'stream' || activity === 'coach') {
     // Auriculares: diadema sobre el pelo y cascos a los lados
     px(ctx, P.k0, CX - 6, hy - 1, 12, 1);
@@ -844,23 +834,24 @@ function drawSeated(ctx: Ctx, activity: Activity, chair: number, t: number) {
   }
 }
 
-function drawSleeping(ctx: Ctx, home: HomeId, t: number) {
+function drawSleeping(ctx: Ctx, home: HomeId, t: number, look: Appearance) {
+  const c = lookColors(look);
   const z = Math.floor(t / 600) % 3;
   let fx = 20;
   let fy = 57;
   if (home === 'habitacion') {
-    sprite(ctx, FACE_SLEEP, 20, 57, FACE_PAL, FACE_OUT);
+    sprite(ctx, FACE_SLEEP, 20, 57, c.face, c.faceOut);
     // Manta hasta la barbilla
     px(ctx, P.out, 10, 66, 34, 2);
   } else if (home === 'estudio') {
     fx = 34;
     fy = 90;
-    sprite(ctx, FACE_SLEEP, fx, fy, FACE_PAL, FACE_OUT);
+    sprite(ctx, FACE_SLEEP, fx, fy, c.face, c.faceOut);
     block(ctx, 26, 98, 30, 16, 3, { top: P.b3, topLight: P.b4, front: P.b2, frontDark: P.b1 });
   } else {
     fx = 14;
     fy = 56;
-    sprite(ctx, FACE_SLEEP, fx, fy, FACE_PAL, FACE_OUT);
+    sprite(ctx, FACE_SLEEP, fx, fy, c.face, c.faceOut);
     block(ctx, 26, 58, 52, 12, 4, { top: P.b3, topLight: P.b4, front: P.b2, frontDark: P.b1 });
   }
   ctx.fillStyle = P.white;
@@ -869,20 +860,6 @@ function drawSleeping(ctx: Ctx, home: HomeId, t: number) {
   if (z > 0) ctx.fillText('z', fx + 12 + z * 2, fy + 2 - z * 2);
 }
 
-function drawCat(ctx: Ctx, activity: Activity, t: number) {
-  const x = 214;
-  const y = 120;
-  if (activity === 'rest') {
-    shadow(ctx, x + 8, y + 14, 9, 2);
-    sprite(ctx, CAT_SLEEP, x, y + 7, CAT_PAL, CAT_OUT);
-    return;
-  }
-  shadow(ctx, x + 8, y + 14, 8, 2);
-  // Punta de la cola que se levanta de vez en cuando
-  if (Math.floor(t / 700) % 3 === 0) sprite(ctx, CAT_TAIL_UP, x + 13, y + 8, CAT_PAL, CAT_OUT);
-  const blink = t % 4200 < 160;
-  sprite(ctx, CAT_SIT, x, y, blink ? { ...CAT_PAL, k: CAT_PAL.d } : CAT_PAL, CAT_OUT);
-}
 
 // ── Luz ───────────────────────────────────────────────────────
 
@@ -926,10 +903,10 @@ function moonbeam(ctx: Ctx, x: number, w: number) {
   ctx.fill();
 }
 
-export default function Scene({ activity, tables, home, setup, gear, schoolOpen }: Props) {
+export default function Scene({ activity, tables, home, setup, gear, schoolOpen, look }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const props = useRef({ activity, tables, home, setup, gear, schoolOpen });
-  props.current = { activity, tables, home, setup, gear, schoolOpen };
+  const props = useRef({ activity, tables, home, setup, gear, schoolOpen, look });
+  props.current = { activity, tables, home, setup, gear, schoolOpen, look };
 
   useEffect(() => {
     const canvas = ref.current;
@@ -941,7 +918,7 @@ export default function Scene({ activity, tables, home, setup, gear, schoolOpen 
       raf = requestAnimationFrame(loop);
       if (t - last < 33) return; // ~30 fps es suficiente para pixel art
       last = t;
-      const { activity, tables, home, setup, gear, schoolOpen } = props.current;
+      const { activity, tables, home, setup, gear, schoolOpen, look } = props.current;
       ctx.clearRect(0, 0, W, H);
       BACKGROUNDS[home](ctx, t);
       if (home === 'habitacion') moonbeam(ctx, 30, 36);
@@ -955,11 +932,11 @@ export default function Scene({ activity, tables, home, setup, gear, schoolOpen 
         chairBase(ctx, setup.silla);
         chairSeat(ctx, setup.silla);
         chairBack(ctx, setup.silla);
-        drawSleeping(ctx, home, t);
+        drawSleeping(ctx, home, t, look);
       } else {
-        drawSeated(ctx, activity, setup.silla, t);
+        drawSeated(ctx, activity, setup.silla, t, look);
       }
-      drawCat(ctx, activity, t);
+      drawPet(ctx, look.pet, 214, 120, activity === 'rest', t);
       const { lights, darkness } = sceneLights(home, activity, t);
       lighting(ctx, W, H, darkness, lights);
     };

@@ -3,11 +3,13 @@ import * as C from '../game/config';
 import { careerWinrate, endStaking, sponsorSalaryFor, stakingMissing, stakingOfferLimit } from '../game/contracts';
 import { buyinEur } from '../game/simulation';
 import { useStore } from '../store';
+import { useL } from './useL';
 import { d1, eur, num, signedEur, tone } from './format';
 import Modal from './Modal';
 
 export default function ContractsPanel() {
   const game = useStore((s) => s.game)!;
+  const L = useL();
   const openModal = useStore((s) => s.openModal);
   const apply = useStore((s) => s.apply);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -75,7 +77,7 @@ export default function ContractsPanel() {
           <div className="summary-grid">
             <div className="kpi">
               <span>Límite acordado</span>
-              <strong>{st.limit}</strong>
+              <strong>{L(st.limit)}</strong>
             </div>
             <div className="kpi">
               <span>Bankroll del backer</span>
@@ -99,7 +101,7 @@ export default function ContractsPanel() {
             </div>
           </div>
           <p className="muted small">
-            Cuando juegas {st.limit} usas el dinero del backer. A final de mes, si el resultado supera el makeup, te llevas el{' '}
+            Cuando juegas {L(st.limit)} usas el dinero del backer. A final de mes, si el resultado supera el makeup, te llevas el{' '}
             {Math.round(st.playerShare * 100)} % del beneficio; si no, la pérdida se suma al makeup. El backer repone su bankroll cada mes.
           </p>
           {confirmEnd ? (
@@ -140,7 +142,7 @@ export default function ContractsPanel() {
               <strong>🔒 Te falta:</strong>
               <ul>
                 {missing.map((m) => (
-                  <li key={m}>{m}</li>
+                  <li key={m}>{L(m)}</li>
                 ))}
               </ul>
             </>
@@ -158,7 +160,7 @@ export default function ContractsPanel() {
                   openModal(null);
                 }}
               >
-                Buscar backer para {offerLimit} ({eur(buyinEur(offerLimit) * C.STAKING_BUYINS)})
+                Buscar backer para {L(offerLimit)} ({eur(buyinEur(offerLimit) * C.STAKING_BUYINS)})
               </button>
             )
           )}

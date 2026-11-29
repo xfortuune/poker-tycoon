@@ -1,10 +1,12 @@
 import { ACHIEVEMENTS } from '../game/achievements';
 import { calendar } from '../game/state';
 import { useStore } from '../store';
+import { useL } from './useL';
 import Modal from './Modal';
 
 export default function AchievementsPanel() {
   const game = useStore((s) => s.game)!;
+  const L = useL();
   const openModal = useStore((s) => s.openModal);
   const got = Object.keys(game.achievements).length;
 
@@ -22,8 +24,8 @@ export default function AchievementsPanel() {
             <div key={a.id} className={`ach ${unlocked ? 'on' : ''}`}>
               <span className="ach-icon">{unlocked ? a.icon : '🔒'}</span>
               <div>
-                <strong>{a.name}</strong>
-                <span className="muted small">{a.desc}</span>
+                <strong>{L(a.name)}</strong>
+                <span className="muted small">{L(a.desc)}</span>
                 {cal && (
                   <span className="gold small">
                     Año {cal.year}, semana {cal.week}

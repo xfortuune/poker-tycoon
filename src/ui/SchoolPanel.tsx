@@ -15,11 +15,13 @@ import {
 } from '../game/school';
 import { SKILL_IDS, SKILL_LABELS } from '../game/skills';
 import { useStore } from '../store';
+import { useL } from './useL';
 import { d1, eur, num } from './format';
 import Modal from './Modal';
 
 export default function SchoolPanel() {
   const game = useStore((s) => s.game)!;
+  const L = useL();
   const openModal = useStore((s) => s.openModal);
   const apply = useStore((s) => s.apply);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -62,7 +64,7 @@ export default function SchoolPanel() {
           <strong>🔒 Para dar clases te falta:</strong>
           <ul>
             {coachMissing(game).map((m) => (
-              <li key={m}>{m}</li>
+              <li key={m}>{L(m)}</li>
             ))}
           </ul>
         </div>
@@ -81,7 +83,7 @@ export default function SchoolPanel() {
               <strong>🔒 Te falta:</strong>
               <ul>
                 {missing.map((m) => (
-                  <li key={m}>{m}</li>
+                  <li key={m}>{L(m)}</li>
                 ))}
               </ul>
             </>

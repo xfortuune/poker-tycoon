@@ -103,7 +103,7 @@ export function careerWinrate(s: GameState): number {
 export function stakingOfferLimit(s: GameState): LimitId | null {
   let idx = 0;
   C.LIMITS.forEach((l, i) => {
-    if (buyinsFor(s.bankroll, l.id) >= C.RECOMMENDED_BUYINS) idx = i;
+    if (buyinsFor(s.bankroll, l.id, s.profile.format) >= C.FORMATS[s.profile.format].recommendedBuyins) idx = i;
   });
   const next = C.LIMITS[idx + 1];
   return next ? next.id : null;

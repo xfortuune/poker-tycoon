@@ -7,7 +7,9 @@ import { sfx } from './ui/sound';
 import { buyUpgrade, getHome, moveHome } from './game/setup';
 import { deleteSlot, deserialize, listSlots, saveToSlot, serialize, type SlotInfo } from './game/save';
 import { newGame } from './game/state';
-import type { GameState, WeekAction, WeekResult } from './game/types';
+import type { GameState, Profile, WeekAction, WeekResult } from './game/types';
+import { limitName, localizeLimits } from './game/simulation';
+import { eur } from './ui/format';
 import { runWeek, suggestLimit } from './game/week';
 
 export type ModalId =
@@ -53,7 +55,7 @@ interface Store {
   toasts: Toast[];
 
   refreshSlots(): void;
-  startNew(slot: number): void;
+  startNew(slot: number, profile?: Profile): void;
   loadGame(slot: number): void;
   deleteGame(slot: number): void;
   importGame(json: string, slot: number): void;
@@ -99,12 +101,13 @@ export const useStore = create<Store>((set, get) => ({
     if (storage) set({ slots: listSlots(storage) });
   },
 
-  startNew(slot) {
-    const game = newGame();
+  startNew(slot, profile) {
+    const game = newGame(undefined, profile);
     if (storage) saveToSlot(storage, slot, game);
     set({ screen: 'game', slot, game, running: null, summary: null, modal: null });
     get().refreshSlots();
-    get().toast('¡Bienvenido! Empiezas en tu habitación con 50 € en NL2.', 'info');
+    const f = game.profile.format;
+    get().toast(`¡Bienvenido, ${game.profile.name}! Empiezas en tu habitación con ${eur(game.bankroll)} en ${limitName('NL2', f)}.`, 'info');
   },
 
   loadGame(slot) {
@@ -304,7 +307,8 @@ export const useStore = create<Store>((set, get) => ({
     set({ summary: null });
   },
 
-  toast(text, kind = 'info') {
+  toast(raw, kind = 'info') {
+    const text = localizeLimits(raw, get().game?.profile.format ?? 'cash');
     if (text.startsWith('🏆')) sfx('achievement');
     const id = ++toastId;
     set({ toasts: [...get().toasts, { id, text, kind }].slice(-4) });

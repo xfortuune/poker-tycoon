@@ -1,6 +1,7 @@
 import * as C from '../game/config';
 import { buyGear, canBuyGear, expectedViewers, nextGear, streamMissing, streamQuality } from '../game/streaming';
 import { useStore } from '../store';
+import { useL } from './useL';
 import { d1, eur, num } from './format';
 import Modal from './Modal';
 
@@ -8,6 +9,7 @@ const ICONS: Record<C.StreamGearId, string> = { micro: '🎙️', camara: '📷'
 
 export default function StreamingPanel() {
   const game = useStore((s) => s.game)!;
+  const L = useL();
   const openModal = useStore((s) => s.openModal);
   const apply = useStore((s) => s.apply);
   const st = game.stream;
@@ -22,7 +24,7 @@ export default function StreamingPanel() {
           <strong>🔒 Para empezar a emitir te falta:</strong>
           <ul>
             {missing.map((m) => (
-              <li key={m}>{m}</li>
+              <li key={m}>{L(m)}</li>
             ))}
           </ul>
         </div>

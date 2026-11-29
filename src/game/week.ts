@@ -19,6 +19,7 @@ import {
   getLimit,
   handsFor,
   limitIndex,
+  limitName,
   playEnergyCost,
   simulateSession,
   vipLevelFor,
@@ -89,8 +90,9 @@ export function validateAction(state: GameState, action: WeekAction): string | n
     if (action.hours < C.MIN_PLAY_HOURS || action.hours > maxHoursThisWeek(state, 'play')) {
       return isExhausted(state) ? `Estás agotado: como mucho ${C.EXHAUSTED_MAX_HOURS} h esta semana` : 'Horas no válidas';
     }
-    if (bankrollFor(state, action.limit) < buyinEur(action.limit)) {
-      return `Necesitas al menos un buy-in (${fmtEur(buyinEur(action.limit))})`;
+    const bi = buyinEur(action.limit, state.profile.format);
+    if (bankrollFor(state, action.limit) < bi) {
+      return `Necesitas al menos un buy-in (${fmtEur(bi)})`;
     }
   }
   if (action.type === 'study') {
@@ -112,7 +114,8 @@ export function bankrollFor(state: GameState, limit: GameState['staking']['limit
 export function studyGainFor(state: GameState, topic: keyof Skills, hours: number): number {
   const fx = setupEffects(state.setup);
   const moralMult = state.moral < C.MORAL_LOW_STUDY ? C.MORAL_LOW_STUDY_MULT : 1;
-  return studyGain(state.skills[topic], hours) * fx.studyMult * moralMult;
+  const bg = C.getBackground(state.profile.background);
+  return studyGain(state.skills[topic], hours) * fx.studyMult * moralMult * bg.studyMult;
 }
 
 /**
@@ -149,9 +152,11 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
 
     const staked = isStakedLimit(s, action.limit);
     const playBank = staked ? s.staking.bank : s.bankroll;
-    const bis = buyinsFor(playBank, action.limit);
-    if (!staked && bis < C.RECOMMENDED_BUYINS) {
-      messages.push(`Has jugado ${action.limit} con solo ${Math.floor(bis)} buy-ins (recomendado: ${C.RECOMMENDED_BUYINS}).`);
+    const format = s.profile.format;
+    const rec = C.FORMATS[format].recommendedBuyins;
+    const bis = buyinsFor(playBank, action.limit, format);
+    if (!staked && bis < rec) {
+      messages.push(`Has jugado ${limitName(action.limit, format)} con solo ${Math.floor(bis)} buy-ins (recomendado: ${rec}).`);
     }
 
     const sim = simulateSession(rng, {
@@ -167,9 +172,10 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
       energyPerHand: hands > 0 ? energyCost / hands : 0,
       tilt: s.tilt,
       downswing: s.downswing,
+      format,
     });
     if (sim.stopReason === 'bankroll') {
-      messages.push(`Te has quedado sin buy-ins para ${action.limit} y has cortado la sesión.`);
+      messages.push(`Te has quedado sin buy-ins para ${limitName(action.limit, format)} y has cortado la sesión.`);
     } else if (sim.stopReason === 'energia') {
       messages.push('Te has quedado sin energía y has cortado la sesión. Descansa.');
     }
@@ -201,6 +207,7 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
     ls.nsdBB += sim.nsdBB;
     ls.netEur += netEur;
     ls.rakeEur += rakeEur;
+    if (sim.tourney) ls.tournaments = (ls.tournaments ?? 0) + sim.tourney.count;
     s.limitStats[action.limit] = ls;
 
     // Carrera (downswing global en € y en buy-ins)
@@ -239,6 +246,7 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
         rakebackEur: round2(rakebackEur),
         curve: sim.curve,
         ...(live ? { streamed: true } : {}),
+        ...(sim.tourney ? { tournaments: sim.tourney.count } : {}),
       },
     ];
 
@@ -267,6 +275,7 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
       stoppedEarly: sim.stoppedEarly,
       stopReason: sim.stopReason,
       events: sim.events,
+      ...(sim.tourney ? { tourney: sim.tourney } : {}),
     };
     if (live) {
       stream = applyStreamWeek(s, rng, action.hours, play, hands);
@@ -336,7 +345,7 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
 
   // Bancarrota: sin dinero para un buy-in del límite más bajo
   let busted = false;
-  if (s.bankroll < buyinEur(C.LIMITS[0].id)) {
+  if (s.bankroll < buyinEur(C.LIMITS[0].id, s.profile.format)) {
     busted = true;
     const kept: Skills = { ...s.skills };
     for (const id of SKILL_IDS) kept[id] = bustSkill(s.skills[id]);
@@ -408,13 +417,15 @@ export function runWeek(state: GameState, action: WeekAction): WeekResult {
 /** Sugerencia de cambio de límite según bankroll (30 BI) */
 export function suggestLimit(state: GameState): { up?: string; down?: string } {
   const idx = state.sessions.length ? limitIndex(state.sessions[state.sessions.length - 1].limit) : 0;
+  const f = state.profile.format;
+  const rec = C.FORMATS[f].recommendedBuyins;
   const cur = C.LIMITS[idx];
   const next = C.LIMITS[idx + 1];
   const out: { up?: string; down?: string } = {};
-  if (buyinsFor(state.bankroll, cur.id) < C.RECOMMENDED_BUYINS * 0.66 && idx > 0) {
-    out.down = `Tu bankroll es justo para ${cur.id}. Plantéate bajar a ${C.LIMITS[idx - 1].id}.`;
-  } else if (next && buyinsFor(state.bankroll, next.id) >= C.RECOMMENDED_BUYINS) {
-    out.up = `Tienes ${C.RECOMMENDED_BUYINS}+ buy-ins para ${next.id}. ¿Pruebas a subir?`;
+  if (buyinsFor(state.bankroll, cur.id, f) < rec * 0.66 && idx > 0) {
+    out.down = `Tu bankroll es justo para ${limitName(cur.id, f)}. Plantéate bajar a ${limitName(C.LIMITS[idx - 1].id, f)}.`;
+  } else if (next && buyinsFor(state.bankroll, next.id, f) >= rec) {
+    out.up = `Tienes ${rec}+ buy-ins para ${limitName(next.id, f)}. ¿Pruebas a subir?`;
   }
   return out;
 }

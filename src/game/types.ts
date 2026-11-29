@@ -1,6 +1,25 @@
-import type { HomeId, LimitId, StreamGearId, UpgradeCategory } from './config';
+import type { BackgroundId, FormatId, HairStyle, HomeId, LimitId, PetId, StreamGearId, UpgradeCategory } from './config';
 
-export type { HomeId, LimitId, StreamGearId, UpgradeCategory };
+export type { BackgroundId, FormatId, HairStyle, HomeId, LimitId, PetId, StreamGearId, UpgradeCategory };
+
+export interface Appearance {
+  hair: HairStyle;
+  /** Índices de las paletas de la interfaz */
+  hairColor: number;
+  skin: number;
+  hoodie: number;
+  pet: PetId;
+}
+
+/** Personaje creado al empezar la partida */
+export interface Profile {
+  name: string;
+  /** Alias en las salas y en el directo */
+  nick: string;
+  format: FormatId;
+  background: BackgroundId;
+  look: Appearance;
+}
 
 export type SkillId = 'preflop' | 'postflop' | 'lectura' | 'mental';
 
@@ -17,6 +36,8 @@ export interface LimitStats {
   cumBB: number;
   peakBB: number;
   maxDownswingBB: number;
+  /** Torneos jugados (MTT / Sit & Go) */
+  tournaments?: number;
 }
 
 /** Punto de la curva: [manos acumuladas en la sesión, neto bb, showdown bb] */
@@ -38,6 +59,8 @@ export interface SessionRecord {
   curve: CurvePoint[];
   /** Sesión jugada en directo */
   streamed?: boolean;
+  /** Torneos jugados en la sesión */
+  tournaments?: number;
 }
 
 export interface CareerStats {
@@ -99,6 +122,7 @@ export interface ExpensesBreakdown {
 
 export interface GameState {
   version: number;
+  profile: Profile;
   seed: number;
   /** Estado interno del generador aleatorio */
   rng: number;
@@ -172,6 +196,21 @@ export interface PlayOutcome {
   avgWR: number;
   /** Eventos de la sesión: bad beats, coolers, hero calls, downswings */
   events: SessionEvent[];
+  /** Resumen de torneos (MTT / Sit & Go) */
+  tourney?: TourneySummary;
+}
+
+export interface TourneySummary {
+  count: number;
+  /** Torneos en premios */
+  cashes: number;
+  wins: number;
+  /** Mesas finales (MTT) o podios (SNG) */
+  finalTables: number;
+  bestRank: number;
+  bestField: number;
+  buyinEur: number;
+  prizesEur: number;
 }
 
 export interface WeekResult {

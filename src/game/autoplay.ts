@@ -17,8 +17,8 @@ function bestLimit(s: GameState): { limit: LimitId; wr: number } | null {
   let best: { limit: LimitId; wr: number } | null = null;
   for (const l of C.LIMITS) {
     const staked = s.staking.active && s.staking.limit === l.id;
-    const bis = buyinsFor(bankrollFor(s, l.id), l.id);
-    if (!staked && bis < C.RECOMMENDED_BUYINS) continue;
+    const bis = buyinsFor(bankrollFor(s, l.id), l.id, s.profile.format);
+    if (!staked && bis < C.FORMATS[s.profile.format].recommendedBuyins) continue;
     if (staked && bis < 5) continue;
     const wr = expectedWinrate({
       skills: s.skills,

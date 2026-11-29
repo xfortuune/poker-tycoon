@@ -2,6 +2,7 @@ import * as C from './config';
 import { newCoachingState } from './coaching';
 import { newSponsorState, newStakingState } from './contracts';
 import { newSchoolState } from './school';
+import { defaultProfile } from './state';
 import { computeFame, newStreamState } from './streaming';
 import type { GameState } from './types';
 
@@ -98,6 +99,10 @@ export function migrate(state: GameState, from: number): GameState {
       freePlay: false,
       tutorial: -1,
     };
+  }
+  if (from < 5) {
+    // Creación de personaje: nombre, apariencia, especialidad y trasfondo
+    s = { ...s, profile: s.profile ?? defaultProfile() };
   }
   return { ...s, version: C.SAVE_VERSION };
 }

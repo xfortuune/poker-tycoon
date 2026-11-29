@@ -271,7 +271,7 @@ export const WEEK_DURATION_MS = 4000;
 // ── Guardado ────────────────────────────────────────────────
 export const SAVE_SLOTS = 3;
 export const SAVE_KEY_PREFIX = 'poker-tycoon-slot-';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 // ── Fama ────────────────────────────────────────────────────
 /** fama = 8·log10(1+seguidores) + 4·(índice del límite máximo + 1) + 0,15·reputación + bonus escuela */
@@ -464,3 +464,129 @@ export const FINAL_TITLES = [
 export const PERKS: Record<string, { name: string; monthly: number; energyRecovery: number }> = {
   gimnasio: { name: 'Gimnasio', monthly: 40, energyRecovery: 4 },
 };
+
+// ── Especialidades (modalidad de póker) ─────────────────────
+/**
+ * Cada especialidad usa los mismos 10 niveles (dificultad y rake de LIMITS), pero con
+ * su propio buy-in. En torneos el resultado sale de la posición final en cada torneo:
+ * la habilidad desplaza la posición media de modo que la ganancia esperada por hora
+ * sea la misma que en cash; lo que cambia es la varianza.
+ */
+export type FormatId = 'cash' | 'mtt' | 'sng';
+
+export interface FormatConfig {
+  id: FormatId;
+  name: string;
+  short: string;
+  desc: string;
+  /** Buy-in en € de cada nivel (mismo orden que LIMITS) */
+  buyins: number[];
+  /** Buy-ins recomendados para jugar un nivel */
+  recommendedBuyins: number;
+  /** Torneos por hora y mesa abierta (0 en cash) */
+  perHour: number;
+  /** Tamaños de campo posibles */
+  fields: number[];
+  /** Fracción del campo que cobra (torneos) */
+  paidFraction: number;
+}
+
+export const FORMATS: Record<FormatId, FormatConfig> = {
+  cash: {
+    id: 'cash',
+    name: 'Cash games',
+    short: 'Cash',
+    desc: 'Mesas de dinero real con ciegas fijas. Varianza moderada y progreso constante.',
+    buyins: [2, 5, 10, 25, 50, 100, 200, 500, 1000, 2000],
+    recommendedBuyins: 30,
+    perHour: 0,
+    fields: [],
+    paidFraction: 0,
+  },
+  mtt: {
+    id: 'mtt',
+    name: 'Torneos MTT',
+    short: 'MTT',
+    desc: 'Torneos multimesa de cientos de jugadores. Buy-ins baratos, rachas largas sin cobrar y premios enormes.',
+    buyins: [0.5, 1, 2.5, 5, 11, 22, 55, 109, 215, 530],
+    recommendedBuyins: 100,
+    perHour: 0.4,
+    fields: [180, 360, 720, 1440],
+    paidFraction: 0.15,
+  },
+  sng: {
+    id: 'sng',
+    name: 'Sit & Go',
+    short: 'SNG',
+    desc: 'Torneos de una mesa de 9 jugadores; cobran los 3 primeros. Varianza intermedia y mucho volumen.',
+    buyins: [1, 2, 5, 10, 25, 50, 100, 200, 500, 1000],
+    recommendedBuyins: 50,
+    perHour: 1.5,
+    fields: [9],
+    paidFraction: 3 / 9,
+  },
+};
+
+export const FORMAT_IDS: FormatId[] = ['cash', 'mtt', 'sng'];
+
+/** Reparto de premios del Sit & Go (en buy-ins: el bote son 9) */
+export const SNG_PAYOUTS = [4.5, 2.7, 1.8];
+/** En MTT cada puesto pagado cobra al menos esto (en buy-ins); el resto del bote va en curva 1/puesto */
+export const MTT_MIN_CASH_BI = 1.5;
+/** Probabilidad de que una burbuja de MTT se cuente como bad beat */
+export const TOURNEY_BUBBLE_EVENT_P = 0.5;
+/** En Sit & Go hay cientos por semana: solo algunos se cuentan como momento épico */
+export const SNG_WIN_EVENT_P = 0.03;
+export const SNG_BUBBLE_EVENT_P = 0.04;
+
+// ── Trasfondo del personaje ─────────────────────────────────
+export type BackgroundId = 'ninguno' | 'estudiante' | 'excrupier' | 'ahorrador' | 'streamer';
+
+export interface BackgroundConfig {
+  id: BackgroundId;
+  name: string;
+  pro: string;
+  con: string;
+  bankroll: number;
+  /** Ajuste a Preflop, Postflop y Lectura iniciales */
+  skillDelta: number;
+  mentalDelta: number;
+  studyMult: number;
+  followers: number;
+  /** Empieza con micro USB y webcam */
+  streamGear: boolean;
+}
+
+export const BACKGROUNDS: BackgroundConfig[] = [
+  { id: 'ninguno', name: 'Sin trasfondo', pro: 'Empiezas desde cero.', con: 'Sin ventajas ni desventajas.', bankroll: START_BANKROLL, skillDelta: 0, mentalDelta: 0, studyMult: 1, followers: 0, streamGear: false },
+  { id: 'estudiante', name: 'Estudiante', pro: 'Aprendes un 20 % más rápido estudiando.', con: 'Empiezas con solo 35 €.', bankroll: 35, skillDelta: 0, mentalDelta: 0, studyMult: 1.2, followers: 0, streamGear: false },
+  { id: 'excrupier', name: 'Ex-crupier', pro: 'Seis puntos más en Preflop, Postflop y Lectura.', con: 'Estudias un 10 % más lento (malos hábitos).', bankroll: START_BANKROLL, skillDelta: 6, mentalDelta: 0, studyMult: 0.9, followers: 0, streamGear: false },
+  { id: 'ahorrador', name: 'Ahorrador', pro: 'Empiezas con 200 € de bankroll.', con: 'Cuatro puntos menos en Preflop, Postflop y Lectura.', bankroll: 200, skillDelta: -4, mentalDelta: 0, studyMult: 1, followers: 0, streamGear: false },
+  { id: 'streamer', name: 'Streamer', pro: '250 seguidores, micro USB y webcam.', con: 'Seis puntos menos de Mental game (el chat te afecta).', bankroll: START_BANKROLL, skillDelta: 0, mentalDelta: -6, studyMult: 1, followers: 250, streamGear: true },
+];
+
+export function getBackground(id: BackgroundId): BackgroundConfig {
+  return BACKGROUNDS.find((b) => b.id === id) ?? BACKGROUNDS[0];
+}
+
+// ── Apariencia ──────────────────────────────────────────────
+export type HairStyle = 'corto' | 'largo' | 'coleta' | 'rapado' | 'rizado';
+export const HAIR_STYLES: { id: HairStyle; name: string }[] = [
+  { id: 'corto', name: 'Corto' },
+  { id: 'largo', name: 'Largo' },
+  { id: 'coleta', name: 'Coleta' },
+  { id: 'rapado', name: 'Rapado' },
+  { id: 'rizado', name: 'Rizado' },
+];
+export type PetId = 'gato' | 'gatonegro' | 'perro' | 'ninguna';
+export const PETS: { id: PetId; name: string }[] = [
+  { id: 'gato', name: 'Gato atigrado' },
+  { id: 'gatonegro', name: 'Gato negro' },
+  { id: 'perro', name: 'Perro' },
+  { id: 'ninguna', name: 'Sin mascota' },
+];
+/** Número de opciones de color (las paletas están en la interfaz) */
+export const HAIR_COLORS = 6;
+export const SKIN_TONES = 5;
+export const HOODIE_COLORS = 8;
+export const NAME_MAX = 16;

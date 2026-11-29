@@ -2,9 +2,11 @@ import { getAchievement } from '../game/achievements';
 import { CHUNK_HANDS } from '../game/config';
 import { calendar } from '../game/state';
 import { SKILL_IDS, SKILL_LABELS } from '../game/skills';
+import { limitName, wrToRoi } from '../game/simulation';
 import { bb100 } from '../game/stats';
 import type { SessionEventKind } from '../game/types';
 import { useStore } from '../store';
+import { useL } from './useL';
 import { d1, eur, num, pct, signed1, signedEur, tone } from './format';
 import LineChart from './LineChart';
 import Modal from './Modal';
@@ -20,8 +22,11 @@ const EVENT_ICON: Record<SessionEventKind, string> = {
 export default function SummaryModal() {
   const r = useStore((s) => s.summary)!;
   const close = useStore((s) => s.closeSummary);
+  const L = useL();
   const cal = calendar(r.before.week);
   const p = r.play;
+  const format = r.before.profile.format;
+  const t = p?.tourney;
 
   const skillChanges = SKILL_IDS.filter((id) => Math.abs(r.skillDelta[id] ?? 0) >= 0.05);
 
@@ -29,7 +34,62 @@ export default function SummaryModal() {
     <Modal title={`Resumen · Año ${cal.year}, semana ${cal.week}`} onClose={close} wide>
       {r.busted && <p className="warning big">💸 ¡Bancarrota! Has vuelto a empezar desde abajo.</p>}
 
-      {p && (
+      {p && t && (
+        <>
+          <div className="summary-grid">
+            <div className="kpi">
+              <span>Resultado</span>
+              <strong className={tone(p.netEur)}>{signedEur(p.netEur)}</strong>
+            </div>
+            <div className="kpi">
+              <span>ROI</span>
+              <strong className={tone(p.netEur)}>{signed1((p.netEur / (t.count * t.buyinEur)) * 100)} %</strong>
+            </div>
+            <div className="kpi">
+              <span>Torneos</span>
+              <strong>{num(t.count)}</strong>
+            </div>
+            <div className="kpi">
+              <span>En premios</span>
+              <strong>
+                {num(t.cashes)} ({pct(t.cashes / t.count)})
+              </strong>
+            </div>
+            <div className="kpi">
+              <span>{format === 'mtt' ? 'Mesas finales · victorias' : 'Podios · victorias'}</span>
+              <strong className={t.wins > 0 ? 'pos' : ''}>
+                {num(t.finalTables)} · {num(t.wins)}
+              </strong>
+            </div>
+            <div className="kpi">
+              <span>Mejor puesto</span>
+              <strong>
+                {t.bestRank}º de {num(t.bestField)}
+              </strong>
+            </div>
+          </div>
+          <LineChart
+            height={180}
+            formatY={(v) => eur(v)}
+            formatX={(v) => num(v)}
+            xLabel="torneos"
+            series={[
+              {
+                label: 'Ganancias',
+                color: 'var(--c-green)',
+                points: [[0, 0], ...p.curveEur.map((v, i): [number, number] => [i + 1, v])],
+              },
+            ]}
+          />
+          <p className="muted small">
+            {limitName(p.limit, format)} · {p.tables} mesa{p.tables > 1 ? 's' : ''} a la vez · premios {eur(t.prizesEur)} · buy-ins{' '}
+            {signed1(p.netEur / t.buyinEur)} · recompensas VIP ({p.vipLevel}) {signedEur(p.rakebackEur)} · ROI
+            esperado al empezar {signed1(wrToRoi(p.expectedWR, p.limit, format) * 100)} %
+            {p.avgWR < p.expectedWR - 1 && <span className="neg"> (el tilt y el cansancio lo bajaron)</span>}
+          </p>
+        </>
+      )}
+      {p && !t && (
         <>
           <div className="summary-grid">
             <div className="kpi">
@@ -77,6 +137,10 @@ export default function SummaryModal() {
             {signed1(p.nsdBB)} bb · winrate esperado al empezar {signed1(p.expectedWR)} bb/100
             {p.avgWR < p.expectedWR - 1 && <span className="neg"> (el tilt y el cansancio lo bajaron a {signed1(p.avgWR)})</span>}
           </p>
+        </>
+      )}
+      {p && (
+        <>
           {p.events.length > 0 && (
             <>
               <h3>Momentos de la sesión</h3>
@@ -237,7 +301,7 @@ export default function SummaryModal() {
             const a = getAchievement(id);
             return a ? (
               <span key={id}>
-                {a.icon} Logro desbloqueado: <strong>{a.name}</strong>
+                {a.icon} Logro desbloqueado: <strong>{L(a.name)}</strong>
               </span>
             ) : null;
           })}
@@ -246,7 +310,7 @@ export default function SummaryModal() {
       {r.messages.length > 0 && (
         <ul className="messages">
           {r.messages.map((m, i) => (
-            <li key={i}>{m}</li>
+            <li key={i}>{L(m)}</li>
           ))}
         </ul>
       )}

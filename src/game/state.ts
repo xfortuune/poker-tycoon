@@ -4,30 +4,46 @@ import { newSponsorState, newStakingState } from './contracts';
 import { randomSeed } from './rng';
 import { newSchoolState } from './school';
 import { newStreamState } from './streaming';
-import type { GameState } from './types';
+import type { GameState, Profile } from './types';
 
-export function newGame(seed: number = randomSeed()): GameState {
+/** Perfil por defecto (partidas antiguas y tests) */
+export function defaultProfile(): Profile {
+  return {
+    name: 'Jugador',
+    nick: 'Jugador',
+    format: 'cash',
+    background: 'ninguno',
+    look: { hair: 'corto', hairColor: 0, skin: 1, hoodie: 0, pet: 'gato' },
+  };
+}
+
+export function newGame(seed: number = randomSeed(), profile: Profile = defaultProfile()): GameState {
+  const bg = C.getBackground(profile.background);
+  const base = C.START_SKILL + bg.skillDelta;
+  const stream = newStreamState();
+  if (bg.streamGear) stream.gear = { ...stream.gear, micro: 1, camara: 1 };
   return {
     version: C.SAVE_VERSION,
+    profile,
     seed,
     rng: seed,
     week: 0,
-    bankroll: C.START_BANKROLL,
+    bankroll: bg.bankroll,
     skills: {
-      preflop: C.START_SKILL,
-      postflop: C.START_SKILL,
-      lectura: C.START_SKILL,
-      mental: C.START_SKILL,
+      preflop: base,
+      postflop: base,
+      lectura: base,
+      mental: C.START_SKILL + bg.mentalDelta,
     },
     energy: C.START_ENERGY,
     tilt: 0,
     fame: 0,
-    followers: 0,
+    followers: bg.followers,
     moral: C.HOMES[0].moral,
     home: 'habitacion',
     setup: { silla: 0, monitores: 0, pc: 0, software: 0 },
     downswing: { cumBI: 0, peakBI: 0, announced: 0 },
-    stream: newStreamState(),
+    stream,
     coaching: newCoachingState(),
     school: newSchoolState(),
     sponsor: newSponsorState(),

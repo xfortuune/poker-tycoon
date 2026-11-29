@@ -1,3 +1,4 @@
+import * as C from '../game/config';
 import { useEffect, useRef, useState } from 'react';
 import { calendar } from '../game/state';
 import { useStore, type Speed } from '../store';
@@ -47,8 +48,10 @@ export default function TopBar() {
 
   return (
     <header className="topbar pixel-box" data-tut="topbar">
-      <div className="stat">
-        <span className="stat-label">Fecha</span>
+      <div className="stat" title={`@${game.profile.nick} · ${C.FORMATS[game.profile.format].name}`}>
+        <span className="stat-label">
+          {game.profile.name} · {C.FORMATS[game.profile.format].short}
+        </span>
         <span className="stat-value">
           Año {cal.year} · Sem {cal.week}
         </span>

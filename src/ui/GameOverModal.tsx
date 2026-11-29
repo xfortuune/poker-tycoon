@@ -1,11 +1,13 @@
 import { finalScore } from '../game/achievements';
 import * as C from '../game/config';
 import { useStore } from '../store';
+import { useL } from './useL';
 import { eur, num } from './format';
 import Modal from './Modal';
 
 export default function GameOverModal() {
   const game = useStore((s) => s.game)!;
+  const L = useL();
   const continueFreePlay = useStore((s) => s.continueFreePlay);
   const toTitle = useStore((s) => s.toTitle);
   const score = finalScore(game);
@@ -24,7 +26,7 @@ export default function GameOverModal() {
           {score.lines.map((l) => (
             <tr key={l.label}>
               <td>{l.label}</td>
-              <td className="muted">{l.detail}</td>
+              <td className="muted">{L(l.detail)}</td>
               <td className="gold">{num(l.points)} pts</td>
             </tr>
           ))}
@@ -36,7 +38,7 @@ export default function GameOverModal() {
         </tbody>
       </table>
       <p className="muted small">
-        Manos jugadas: {num(game.career.hands)} · Ganancias en mesa: {eur(game.career.netEur)} · Bancarrotas: {game.career.busts}
+        {game.profile.name} (@{game.profile.nick}) · {C.FORMATS[game.profile.format].name} · Manos jugadas: {num(game.career.hands)} · Ganancias en mesa: {eur(game.career.netEur)} · Bancarrotas: {game.career.busts}
         {next && <> · Con {num(next.min - score.total)} puntos más habrías sido «{next.title}».</>}
       </p>
       <div className="modal-actions">

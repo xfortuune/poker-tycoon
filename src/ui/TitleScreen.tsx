@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import * as C from '../game/config';
 import { calendar } from '../game/state';
+import CharacterCreator from './CharacterCreator';
 import { useStore } from '../store';
 import { eur } from './format';
 import { useImport } from './SaveModal';
@@ -21,6 +23,7 @@ export default function TitleScreen() {
   const [importSlot, setImportSlot] = useState(0);
   const imp = useImport(importSlot);
   const [confirm, setConfirm] = useState<{ slot: number; kind: 'new' | 'delete' } | null>(null);
+  const [creating, setCreating] = useState<number | null>(null);
 
   return (
     <main className="title-screen">
@@ -52,10 +55,10 @@ export default function TitleScreen() {
           return (
             <div key={s.slot} className="slot pixel-box">
               <div className="slot-info">
-                <strong>Ranura {s.slot + 1}</strong>
+                <strong>{s.state ? s.state.profile.name : `Ranura ${s.slot + 1}`}</strong>
                 {s.state && cal ? (
                   <span>
-                    Año {cal.year}, sem {cal.week} · {eur(s.state.bankroll)}
+                    {C.FORMATS[s.state.profile.format].short} · Año {cal.year}, sem {cal.week} · {eur(s.state.bankroll)}
                   </span>
                 ) : (
                   <span className="muted">Vacía</span>
@@ -69,7 +72,7 @@ export default function TitleScreen() {
                   <button
                     className="btn danger small"
                     onClick={() => {
-                      if (confirm!.kind === 'new') startNew(s.slot);
+                      if (confirm!.kind === 'new') setCreating(s.slot);
                       else deleteGame(s.slot);
                       setConfirm(null);
                     }}
@@ -89,7 +92,7 @@ export default function TitleScreen() {
                   )}
                   <button
                     className="btn small"
-                    onClick={() => (s.state ? setConfirm({ slot: s.slot, kind: 'new' }) : startNew(s.slot))}
+                    onClick={() => (s.state ? setConfirm({ slot: s.slot, kind: 'new' }) : setCreating(s.slot))}
                   >
                     Nueva
                   </button>
@@ -114,6 +117,15 @@ export default function TitleScreen() {
         })}
         {imp.input}
       </section>
+      {creating !== null && (
+        <CharacterCreator
+          onCancel={() => setCreating(null)}
+          onStart={(p) => {
+            startNew(creating, p);
+            setCreating(null);
+          }}
+        />
+      )}
       <footer className="credits">Juego de simulación. Ninguna sala de póker real está asociada.</footer>
     </main>
   );

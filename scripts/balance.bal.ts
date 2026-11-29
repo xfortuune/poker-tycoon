@@ -8,11 +8,13 @@ import { it } from 'vitest';
 import { finalScore } from '../src/game/achievements';
 import { botAction, botEvent, botShop } from '../src/game/autoplay';
 import * as C from '../src/game/config';
-import { newGame } from '../src/game/state';
+import { defaultProfile, newGame } from '../src/game/state';
 import type { GameState } from '../src/game/types';
 import { runWeek } from '../src/game/week';
 
 const SEEDS = Number(process.env.SEEDS ?? 40);
+const FORMAT = (process.env.FORMAT ?? 'cash') as C.FormatId;
+const BACKGROUND = (process.env.BACKGROUND ?? 'ninguno') as C.BackgroundId;
 const WEEKS = C.GAME_YEARS * C.WEEKS_PER_YEAR;
 
 interface Run {
@@ -26,7 +28,7 @@ interface Run {
 }
 
 function play(seed: number): Run {
-  let s: GameState = { ...newGame(seed), tutorial: -1 };
+  let s: GameState = { ...newGame(seed, { ...defaultProfile(), format: FORMAT, background: BACKGROUND }), tutorial: -1 };
   const years: Run['years'] = [];
   let firstBustWeek = -1;
   let reachNL100 = -1;
@@ -72,7 +74,7 @@ const yr = (w: number) => (w < 0 ? '—' : (w / C.WEEKS_PER_YEAR).toFixed(1));
 it('balance', () => {
   const runs = Array.from({ length: SEEDS }, (_, i) => play(i + 1));
   const lines: string[] = [];
-  lines.push(`# Informe de balance (${SEEDS} partidas de ${C.GAME_YEARS} años con el bot)`, '');
+  lines.push(`# Informe de balance (${SEEDS} partidas de ${C.GAME_YEARS} años con el bot · ${FORMAT} · ${BACKGROUND})`, '');
   lines.push('| Año | Bankroll (mediana) | Límite máx. (mediana) | Seguidores | Fama | Habilidad |', '|---|---|---|---|---|---|');
   for (let y = 0; y < C.GAME_YEARS; y++) {
     const ys = runs.map((r) => r.years[y]).filter(Boolean);

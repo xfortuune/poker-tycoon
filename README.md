@@ -46,11 +46,19 @@ El winrate se recalcula en cada tramo con el tilt y la energía de ese momento: 
 (tramos con z ≤ −2), los nuevos mínimos de la sesión y los downswings de 10/20/30 buy-ins suben el tilt,
 y eso hace que juegues peor el resto de la sesión. El Mental reduce el tilt que recibes.
 
+### Torneos (MTT y Sit & Go)
+
+Al crear el personaje eliges especialidad. Los torneos usan los mismos 10 niveles (dificultad y rake), con
+buy-ins propios (MTT 0,50 € → 530 €, SNG 1 € → 1.000 €). El winrate neto se convierte en ROI con la misma
+ganancia esperada por hora que el cash, y cada torneo saca su puesto como `⌈N·u^g⌉` (u uniforme), buscando el
+sesgo `g` que da ese premio esperado con la tabla de pagos real (MTT: 15 % cobra, mínimo 1,5 BI y el resto en
+curva 1/puesto; SNG: 50/30/20). Resultado: misma media que el cash, mucha más varianza.
+
 ## Balance
 
 Todos los números están en `src/game/config.ts`. Para comprobar un cambio, ejecuta `npm run balance`
 (`SEEDS=100 npm run balance` para más partidas): un bot con una estrategia razonable (`src/game/autoplay.ts`)
-juega partidas completas y el informe resume por año el bankroll, el límite, los seguidores, las bancarrotas,
+juega partidas completas (`FORMAT=mtt` o `sng` y `BACKGROUND=estudiante`… para probar otras opciones de inicio) y el informe resume por año el bankroll, el límite, los seguidores, las bancarrotas,
 los ingresos por fuente y la distribución de títulos finales.
 
 Referencia actual (bot prudente, 40 partidas): ~27 % de bancarrotas en el primer año, NL100 hacia el año 2-3,

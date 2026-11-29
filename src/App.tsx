@@ -223,13 +223,14 @@ function GameScreen() {
             tables={tables}
             home={game.home}
             setup={game.setup}
+            look={game.profile.look}
             gear={game.stream.gear}
             schoolOpen={game.school.open}
           />
           <SceneOverlay />
           {running && action?.type === 'stream' && (
             <div className="live-badge">
-              <span className="live-dot" /> EN DIRECTO · {num(running.result.stream?.viewers ?? 0)} 👀
+              <span className="live-dot" /> EN DIRECTO · @{game.profile.nick} · {num(running.result.stream?.viewers ?? 0)} 👀
             </div>
           )}
           <div className="scene-label">{getHome(game.home).name}</div>

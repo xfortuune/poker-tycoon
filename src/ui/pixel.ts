@@ -125,12 +125,26 @@ function outlinePixels(sprite: Sprite): [number, number, string][] {
   if (cached) return cached;
   const h = sprite.length;
   const w = Math.max(...sprite.map((r) => r.length));
-  const at = (x: number, y: number) =>
-    y >= 0 && y < h && x >= 0 && x < (sprite[y]?.length ?? 0) && sprite[y][x] !== '.' ? sprite[y][x] : null;
+  const raw = (x: number, y: number) => (y >= 0 && y < h && x >= 0 ? (sprite[y][x] ?? '.') : '.');
+  const at = (x: number, y: number) => {
+    const c = raw(x, y);
+    return c === '.' || c === ',' ? null : c;
+  };
+  // Solo se contornean los huecos conectados con el exterior. ',' es un hueco
+  // "interior" (flequillos, melenas abiertas): deja ver lo de debajo y no lleva línea.
+  const outside = new Set<string>();
+  const stack: [number, number][] = [[-1, -1]];
+  while (stack.length) {
+    const [x, y] = stack.pop()!;
+    const k = `${x},${y}`;
+    if (x < -1 || y < -1 || x > w || y > h || outside.has(k) || raw(x, y) !== '.') continue;
+    outside.add(k);
+    stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
   const out: [number, number, string][] = [];
   for (let y = -1; y <= h; y++) {
     for (let x = -1; x <= w; x++) {
-      if (at(x, y)) continue;
+      if (!outside.has(`${x},${y}`)) continue;
       const n = at(x, y - 1) ?? at(x, y + 1) ?? at(x - 1, y) ?? at(x + 1, y);
       if (n) out.push([x, y, n]);
     }
@@ -166,7 +180,7 @@ export function sprite(
     const line = s[row];
     for (let col = 0; col < line.length; col++) {
       const c = line[col];
-      if (c === '.') continue;
+      if (c === '.' || c === ',') continue;
       ctx.fillStyle = pal[c] ?? '#ff00ff';
       ctx.fillRect(x + (flip ? w - 1 - col : col), y + row, 1, 1);
     }
