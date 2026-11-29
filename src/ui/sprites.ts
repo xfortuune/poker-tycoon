@@ -1,73 +1,105 @@
 /**
- * Pixel art original dibujado en código.
- * Cada sprite es una matriz de caracteres; cada carácter es un color de la paleta.
+ * Sprites originales del juego (estilo acogedor 3/4).
+ * Cada carácter es un color de la paleta; '.' es transparente.
+ * El contorno se añade automáticamente al dibujar (ver pixel.ts).
  */
+import { P, type Sprite } from './pixel';
 
-export const PAL: Record<string, string> = {
-  h: '#3b2416', // pelo
-  s: '#f1c27d', // piel
-  S: '#c98d55', // piel sombra
-  e: '#1a1a1a', // ojo
-  r: '#2f4b7c', // sudadera
-  R: '#22385e', // sudadera sombra
-  p: '#3a3a4a', // pantalón
-  P: '#2a2a36', // pantalón sombra
-  k: '#151515', // zapatillas
-  w: '#e9e9e9', // blanco
-};
-
-/** Personaje sentado, mirando a la derecha (24×28) */
-export const PLAYER = [
-  '....hhhhhh..............',
-  '...hhhhhhhhh............',
-  '..hhhhhhhhhhh...........',
-  '..hhhhhhhhssss..........',
-  '..hhhhhhhsssss..........',
-  '..hhhhhhsssses..........',
-  '..hhhhhhssssss..........',
-  '...hhhhSssssssS.........',
-  '....hhSssssss...........',
-  '.....SSssssss...........',
-  '.......SSss.............',
-  '.....rrrrrrr............',
-  '....rrrrrrrrr...........',
-  '...rrrrrrrrrrr..........',
-  '...Rrrrrrrrrrr..........',
-  '...Rrrrrrrrrrr..........',
-  '...Rrrrrrrrrrr..........',
-  '...Rrrrrrrrrrr..........',
-  '...RRrrrrrrrrr..........',
-  '...ppppppppppppppppp....',
-  '...PPPPppppppppppppp....',
-  '...............pppp.....',
-  '...............pppp.....',
-  '...............pppp.....',
-  '...............pppp.....',
-  '...............pppp.....',
-  '...............ppppkk...',
-  '..............kkkkkkk...',
+/** Cabeza del jugador vista de espaldas (16×13) */
+export const HEAD_BACK: Sprite = [
+  '....hHHHHHHh....',
+  '..hHHHHLLHHHHh..',
+  '.hHHHLLLLLLHHHh.',
+  '.HHHLLLHHHLLHHH.',
+  'hHHHHHHHHHHHHHHh',
+  'hHHHHHHHHHHHHHHh',
+  'SHHHHHHHHHHHHHHS',
+  'SsHHHHHHHHHHHHsS',
+  '.hHHHHHHHHHHHHh.',
+  '.hhHHHHHHHHHHhh.',
+  '..hhHHHHHHHHhh..',
+  '....hhsSSshh....',
+  '.....sSSSSs.....',
 ];
 
-export function drawSprite(
-  ctx: CanvasRenderingContext2D,
-  sprite: string[],
-  x: number,
-  y: number,
-  pal: Record<string, string> = PAL,
-) {
-  for (let row = 0; row < sprite.length; row++) {
-    const line = sprite[row];
-    for (let col = 0; col < line.length; col++) {
-      const c = line[col];
-      if (c === '.') continue;
-      ctx.fillStyle = pal[c] ?? '#ff00ff';
-      ctx.fillRect(x + col, y + row, 1, 1);
-    }
-  }
-}
+export const HEAD_PAL = { h: P.h0, H: P.h1, L: P.h2, S: P.s1, s: P.s0 };
 
-/** Pica (♠) de 7×7 para pósteres y logos de la sala ficticia */
-export const SPADE = [
+/** Hombros con sudadera y capucha (26×7) */
+export const SHOULDERS: Sprite = [
+  '.......lLLLLLLLLLLl.......',
+  '....bBBBBBBBBBBBBBBBBb....',
+  '..bBBBBBBBBBBBBBBBBBBBBb..',
+  '.bBBBBBBBBBBBBBBBBBBBBBBb.',
+  'bBBBBBBBBBBBBBBBBBBBBBBBBb',
+  'bBBBBBBBBBBBBBBBBBBBBBBBBb',
+  'bBBBBBBBBBBBBBBBBBBBBBBBBb',
+];
+
+export const BODY_PAL = { b: P.b1, B: P.b2, l: P.b2, L: P.b3 };
+
+/** Cara del jugador durmiendo boca arriba (14×10) */
+export const FACE_SLEEP: Sprite = [
+  '...hhHHHHhh...',
+  '..hHHLLLLHHh..',
+  '.hHHHHHHHHHHh.',
+  '.HHSSSSSSSSHH.',
+  'hHSSSSSSSSSSHh',
+  'hSSeeSSSSeeSSh',
+  '.SSSSSSSSSSSS.',
+  '.SpSSSSSSSSpS.',
+  '..SSSSmmSSSS..',
+  '...SSSSSSSS...',
+];
+
+export const FACE_PAL = { h: P.h0, H: P.h1, L: P.h2, S: P.s2, e: P.h0, p: '#f0a08a', m: P.s0 };
+
+/** Gato atigrado sentado, de frente (13×12) */
+export const CAT_SIT: Sprite = [
+  '..o.......o..',
+  '..oo.....oo..',
+  '..ooooooooo..',
+  '.ooOoOoOoOoo.',
+  '.ooeeoooeeoo.',
+  '.oooooooooo..',
+  '..oowwpwwoo..',
+  '..ooowwwooo..',
+  '.ooooooooooo.',
+  '.oOoooooooOo.',
+  '.ooooooooooo.',
+  '.ow.ow.wo.wo.',
+];
+
+/** Gato dormido hecho una bola (14×6) */
+export const CAT_SLEEP: Sprite = [
+  '...oooooooo...',
+  '.ooOooOooOooo.',
+  'oooooooooooooo',
+  'ooooooooooowwo',
+  'oOooooooooooOo',
+  '.oooooooooooo.',
+];
+
+export const CAT_PAL = { o: '#e0904a', O: '#b0602c', e: P.h0, w: P.c2, p: '#e87b8a' };
+
+/** Planta en maceta (12×11) */
+export const PLANT_SMALL: Sprite = [
+  '....g..G....',
+  '..gGg.gGg...',
+  '.gGLgGGLgg..',
+  'gGGGGgGGGGg.',
+  '.gGGLGGGGGg.',
+  '..gGGgGGgg..',
+  '...gg.gg....',
+  '..rRRRRRRr..',
+  '..rRRRRRRr..',
+  '...rRRRRr...',
+  '...rrrrrr...',
+];
+
+export const PLANT_PAL = { g: P.g1, G: P.g2, L: P.g3, r: P.r1, R: P.r2 };
+
+/** Pica (7×8) para pósteres y logos de la sala ficticia */
+export const SPADE: Sprite = [
   '...x...',
   '..xxx..',
   '.xxxxx.',
@@ -78,40 +110,18 @@ export const SPADE = [
   '..xxx..',
 ];
 
-/** Gato naranja sentado, mirando a la izquierda (dos posiciones de cola) */
-export const CAT_PAL: Record<string, string> = {
-  o: '#d98c3a',
-  O: '#a8642a',
-  e: '#1a1a1a',
-  w: '#f5e6d3',
-  p: '#e88a9a',
-};
-
-export const CAT_A = [
-  '.o.o......',
-  '.ooo......',
-  'eoeo......',
-  '.opw...o..',
-  '..oOoOo.o.',
-  '..oOoOoo..',
-  '..oooooo..',
-  '..o.o.oo..',
+/** Copa de trofeo (9×10) */
+export const TROPHY: Sprite = [
+  'yYYYYYYYy',
+  'yYLYYYYYy',
+  '.yYLYYYy.',
+  '.yYYYYYy.',
+  '..yYYYy..',
+  '...yYy...',
+  '....y....',
+  '...yYy...',
+  '..wwwww..',
+  '..wwwww..',
 ];
 
-export const CAT_B = [
-  '.o.o......',
-  '.ooo......',
-  'eoeo......',
-  '.opw......',
-  '..oOoOo...',
-  '..oOoOoo.o',
-  '..ooooooo.',
-  '..o.o.oo..',
-];
-
-/** Gato dormido, hecho una bola */
-export const CAT_SLEEP = [
-  '...oOoo...',
-  '.ooOooOoo.',
-  'oooooooooo',
-];
+export const TROPHY_PAL = { y: P.y0, Y: P.y1, L: P.y3, w: P.w1 };
