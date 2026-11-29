@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "pixel-art-sprites": {
+      "source": "omer-metin/skills-for-antigravity",
+      "commit": "e8dcf4e8737921a10088bd5c9eb65e81f74c051f",
+      "sourceType": "github",
+      "skillPath": "skills/pixel-art-sprites/SKILL.md",
+      "computedHash": "cabda30ca48ffd72abd378d93474b767476f10b7b479dac0b0603754dbe39ba5"
+    }
+  }
+}

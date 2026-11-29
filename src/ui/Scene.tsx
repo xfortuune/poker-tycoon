@@ -3,19 +3,30 @@ import type { HomeId } from '../game/config';
 import type { Setup, StreamGear } from '../game/types';
 import { block, box, type Ctx, dither, ellipse, lcg, lighting, P, px, shadow, sprite } from './pixel';
 import {
-  BODY_PAL,
+  ARM,
+  ARM_SHADE_PAL,
+  CAT_OUT,
   CAT_PAL,
   CAT_SIT,
   CAT_SLEEP,
+  CAT_TAIL_UP,
+  FACE_OUT,
   FACE_PAL,
   FACE_SLEEP,
+  HAND,
   HEAD_BACK,
+  HEAD_OUT,
   HEAD_PAL,
+  HOODIE,
+  HOODIE_OUT,
+  PLANT_OUT,
   PLANT_PAL,
   PLANT_SMALL,
-  SHOULDERS,
+  SKIN,
   SPADE,
+  TORSO_BACK,
   TROPHY,
+  TROPHY_OUT,
   TROPHY_PAL,
 } from './sprites';
 
@@ -166,7 +177,7 @@ function rugRect(ctx: Ctx, x: number, y: number, w: number, h: number, c1: strin
 
 function plant(ctx: Ctx, x: number, y: number) {
   shadow(ctx, x + 6, y + 11, 6, 2);
-  sprite(ctx, PLANT_SMALL, x, y, PLANT_PAL);
+  sprite(ctx, PLANT_SMALL, x, y, PLANT_PAL, PLANT_OUT);
 }
 
 function bigPlant(ctx: Ctx, x: number, y: number) {
@@ -405,8 +416,8 @@ function drawEstudio(ctx: Ctx, t: number) {
   px(ctx, P.w1, 28, 59, 32, 3);
   px(ctx, P.w0, 30, 61, 28, 2);
   // Trofeos sobre la repisa
-  sprite(ctx, TROPHY, 16, 10, TROPHY_PAL);
-  sprite(ctx, TROPHY, 62, 10, TROPHY_PAL);
+  sprite(ctx, TROPHY, 16, 10, TROPHY_PAL, TROPHY_OUT);
+  sprite(ctx, TROPHY, 62, 10, TROPHY_PAL, TROPHY_OUT);
   px(ctx, P.c2, 40, 13, 3, 7);
   px(ctx, Math.floor(t / 200) % 2 ? P.y3 : P.y2, 41, 11, 1, 2);
 
@@ -420,7 +431,7 @@ function drawEstudio(ctx: Ctx, t: number) {
   sprite(ctx, SPADE, 101, 8, { x: P.y2 }, null);
 
   bookshelf(ctx, 236, 2, 60, 62, 21);
-  sprite(ctx, TROPHY, 300, 40, TROPHY_PAL);
+  sprite(ctx, TROPHY, 300, 40, TROPHY_PAL, TROPHY_OUT);
 
   // Sillón de terciopelo frente a la chimenea
   shadow(ctx, 40, 128, 22, 3);
@@ -806,28 +817,30 @@ function drawSeated(ctx: Ctx, activity: Activity, chair: number, t: number) {
 
   chairBase(ctx, chair);
   chairSeat(ctx, chair);
-  // Hombros y brazos (detrás del respaldo)
-  sprite(ctx, SHOULDERS, CX - 13, 61 + breathe, BODY_PAL);
-  // Brazos hacia el teclado
-  for (const side of [-1, 1]) {
-    const ax = side < 0 ? CX - 19 : CX + 11;
-    const lift = side < 0 ? frame : 1 - frame;
-    px(ctx, P.out, ax, 58, 9, 9);
-    px(ctx, P.b2, ax + 1, 59, 7, 7);
-    px(ctx, P.b3, ax + 1, 59, 7, 1);
-    px(ctx, P.out, ax + (side < 0 ? -1 : 5), 56 - lift, 5, 4);
-    px(ctx, P.s1, ax + (side < 0 ? 0 : 6), 57 - lift, 3, 2);
-  }
+  // Manos sobre el teclado (por detrás de los brazos)
+  const liftL = frame;
+  const liftR = 1 - frame;
+  sprite(ctx, HAND, CX - 12, 54 - liftL, SKIN, HEAD_OUT);
+  sprite(ctx, HAND, CX + 9, 54 - liftR, SKIN, HEAD_OUT, true);
+  // Antebrazos apoyados en la mesa; el derecho queda en sombra
+  sprite(ctx, ARM, CX - 22, 56, HOODIE, HOODIE_OUT);
+  sprite(ctx, ARM, CX + 11, 56, ARM_SHADE_PAL, HOODIE_OUT, true);
+  // Espalda (detrás del respaldo)
+  sprite(ctx, TORSO_BACK, CX - 14, 59 + breathe, HOODIE, HOODIE_OUT);
   chairBack(ctx, chair);
   // Cabeza
   const hy = 47 + breathe;
-  sprite(ctx, HEAD_BACK, CX - 8, hy, HEAD_PAL);
+  sprite(ctx, HEAD_BACK, CX - 8, hy, HEAD_PAL, HEAD_OUT);
   if (activity === 'stream' || activity === 'coach') {
-    // Auriculares
-    px(ctx, P.out, CX - 9, hy - 1, 18, 3);
-    px(ctx, P.k1, CX - 8, hy, 16, 1);
-    box(ctx, CX - 11, hy + 5, 4, 6, P.k0);
-    box(ctx, CX + 7, hy + 5, 4, 6, P.k0);
+    // Auriculares: diadema sobre el pelo y cascos a los lados
+    px(ctx, P.k0, CX - 6, hy - 1, 12, 1);
+    px(ctx, P.k0, CX - 8, hy, 2, 2);
+    px(ctx, P.k0, CX + 6, hy, 2, 2);
+    px(ctx, P.k2, CX - 5, hy, 10, 1);
+    px(ctx, P.k3, CX - 4, hy, 3, 1);
+    box(ctx, CX - 11, hy + 5, 4, 6, P.k2, P.k0);
+    px(ctx, P.k3, CX - 10, hy + 6, 1, 3);
+    box(ctx, CX + 7, hy + 5, 4, 6, P.k1, P.k0);
   }
 }
 
@@ -836,18 +849,18 @@ function drawSleeping(ctx: Ctx, home: HomeId, t: number) {
   let fx = 20;
   let fy = 57;
   if (home === 'habitacion') {
-    sprite(ctx, FACE_SLEEP, 20, 57, FACE_PAL);
+    sprite(ctx, FACE_SLEEP, 20, 57, FACE_PAL, FACE_OUT);
     // Manta hasta la barbilla
     px(ctx, P.out, 10, 66, 34, 2);
   } else if (home === 'estudio') {
     fx = 34;
     fy = 90;
-    sprite(ctx, FACE_SLEEP, fx, fy, FACE_PAL);
+    sprite(ctx, FACE_SLEEP, fx, fy, FACE_PAL, FACE_OUT);
     block(ctx, 26, 98, 30, 16, 3, { top: P.b3, topLight: P.b4, front: P.b2, frontDark: P.b1 });
   } else {
     fx = 14;
     fy = 56;
-    sprite(ctx, FACE_SLEEP, fx, fy, FACE_PAL);
+    sprite(ctx, FACE_SLEEP, fx, fy, FACE_PAL, FACE_OUT);
     block(ctx, 26, 58, 52, 12, 4, { top: P.b3, topLight: P.b4, front: P.b2, frontDark: P.b1 });
   }
   ctx.fillStyle = P.white;
@@ -860,18 +873,15 @@ function drawCat(ctx: Ctx, activity: Activity, t: number) {
   const x = 214;
   const y = 120;
   if (activity === 'rest') {
-    shadow(ctx, x + 7, y + 13, 8, 2);
-    sprite(ctx, CAT_SLEEP, x, y + 7, CAT_PAL);
+    shadow(ctx, x + 8, y + 14, 9, 2);
+    sprite(ctx, CAT_SLEEP, x, y + 7, CAT_PAL, CAT_OUT);
     return;
   }
-  shadow(ctx, x + 6, y + 12, 7, 2);
-  // Cola que se mueve
-  const up = Math.floor(t / 600) % 2;
-  px(ctx, P.out, x + 11, y + 4 - up, 4, 8);
-  px(ctx, CAT_PAL.o, x + 12, y + 5 - up, 2, 6);
-  px(ctx, CAT_PAL.O, x + 12, y + 7 - up, 2, 1);
+  shadow(ctx, x + 8, y + 14, 8, 2);
+  // Punta de la cola que se levanta de vez en cuando
+  if (Math.floor(t / 700) % 3 === 0) sprite(ctx, CAT_TAIL_UP, x + 13, y + 8, CAT_PAL, CAT_OUT);
   const blink = t % 4200 < 160;
-  sprite(ctx, CAT_SIT, x, y, blink ? { ...CAT_PAL, e: CAT_PAL.o } : CAT_PAL);
+  sprite(ctx, CAT_SIT, x, y, blink ? { ...CAT_PAL, k: CAT_PAL.d } : CAT_PAL, CAT_OUT);
 }
 
 // ── Luz ───────────────────────────────────────────────────────

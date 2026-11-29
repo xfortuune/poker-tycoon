@@ -117,24 +117,33 @@ export function dither(ctx: Ctx, x: number, y: number, w: number, h: number, col
 // ── Sprites con contorno automático ──────────────────────────
 
 export type Sprite = string[];
-const outlineCache = new Map<Sprite, [number, number][]>();
+/** Píxel de contorno: posición y carácter del vecino que lo genera */
+const outlineCache = new Map<Sprite, [number, number, string][]>();
 
-function outlinePixels(sprite: Sprite): [number, number][] {
+function outlinePixels(sprite: Sprite): [number, number, string][] {
   const cached = outlineCache.get(sprite);
   if (cached) return cached;
   const h = sprite.length;
   const w = Math.max(...sprite.map((r) => r.length));
-  const filled = (x: number, y: number) => y >= 0 && y < h && x >= 0 && x < (sprite[y]?.length ?? 0) && sprite[y][x] !== '.';
-  const out: [number, number][] = [];
+  const at = (x: number, y: number) =>
+    y >= 0 && y < h && x >= 0 && x < (sprite[y]?.length ?? 0) && sprite[y][x] !== '.' ? sprite[y][x] : null;
+  const out: [number, number, string][] = [];
   for (let y = -1; y <= h; y++) {
     for (let x = -1; x <= w; x++) {
-      if (filled(x, y)) continue;
-      if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) out.push([x, y]);
+      if (at(x, y)) continue;
+      const n = at(x, y - 1) ?? at(x, y + 1) ?? at(x - 1, y) ?? at(x + 1, y);
+      if (n) out.push([x, y, n]);
     }
   }
   outlineCache.set(sprite, out);
   return out;
 }
+
+/**
+ * Contorno de un sprite: un color único, o un mapa carácter → color para
+ * contornos de color (el tono más oscuro de cada material). '*' es el color por defecto.
+ */
+export type Outline = string | Record<string, string> | null;
 
 /** Dibuja un sprite de caracteres; `outline` añade un contorno de 1 px alrededor */
 export function sprite(
@@ -143,13 +152,15 @@ export function sprite(
   x: number,
   y: number,
   pal: Record<string, string>,
-  outline: string | null = P.out,
+  outline: Outline = P.out,
   flip = false,
 ) {
   const w = Math.max(...s.map((r) => r.length));
   if (outline) {
-    ctx.fillStyle = outline;
-    for (const [ox, oy] of outlinePixels(s)) ctx.fillRect(x + (flip ? w - 1 - ox : ox), y + oy, 1, 1);
+    for (const [ox, oy, n] of outlinePixels(s)) {
+      ctx.fillStyle = typeof outline === 'string' ? outline : (outline[n] ?? outline['*'] ?? P.out);
+      ctx.fillRect(x + (flip ? w - 1 - ox : ox), y + oy, 1, 1);
+    }
   }
   for (let row = 0; row < s.length; row++) {
     const line = s[row];
