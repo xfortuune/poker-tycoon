@@ -439,7 +439,7 @@ body:has(.game) {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr 230px;
+  grid-template-columns: minmax(0, 1fr) 230px;
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
     'scene actions'
@@ -454,6 +454,7 @@ body:has(.game) {
   background: var(--c-wood);
   overflow: hidden;
   min-height: 0;
+  min-width: 0;
   /* La escena se adapta al hueco libre manteniendo la proporción 16:9 */
   container-type: size;
   display: grid;
@@ -1485,7 +1486,7 @@ kbd {
     gap: 6px;
   }
   .stage {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto auto;
     grid-template-areas: 'scene' 'actions' 'panels';
     gap: 6px;

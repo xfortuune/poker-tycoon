@@ -21,7 +21,7 @@ import PlayModal from './ui/PlayModal';
 import SaveModal from './ui/SaveModal';
 import ShopModal from './ui/ShopModal';
 import { getHome, weeklyRecovery } from './game/setup';
-import Scene, { HEAD_POS } from './ui/Scene';
+import Scene, { HEAD_POS, SCENE_H, SCENE_W } from './ui/Scene';
 import StatsModal from './ui/StatsModal';
 import StudyModal from './ui/StudyModal';
 import SummaryModal from './ui/SummaryModal';
@@ -208,9 +208,42 @@ function useClickSound() {
   }, []);
 }
 
+/**
+ * Escala entera para el pixel art: el mayor múltiplo (1×, 2×, 3×…) de 320×180 que cabe en
+ * el hueco, contado en píxeles físicos para que todos los píxeles del juego midan lo mismo.
+ */
+function useIntegerScale() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const cs = getComputedStyle(el);
+      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const dpr = window.devicePixelRatio || 1;
+      // El lienzo tiene 2 px de borde por cada lado
+      const k = Math.max(1, Math.floor(Math.min(((w - 4) * dpr) / SCENE_W, ((h - 4) * dpr) / SCENE_H)));
+      setSize({ w: (SCENE_W * k) / dpr + 4, h: (SCENE_H * k) / dpr + 4 });
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    // El zoom del navegador cambia devicePixelRatio sin cambiar siempre el tamaño del hueco
+    window.addEventListener('resize', update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+  return { ref, size };
+}
+
 function GameScreen() {
   useTicker();
   useShortcuts();
+  const sceneBox = useIntegerScale();
   const running = useStore((s) => s.running);
   const paused = useStore((s) => s.paused);
   const modal = useStore((s) => s.modal);
@@ -236,8 +269,8 @@ function GameScreen() {
     <div className="game">
       <TopBar />
       <main className="stage">
-        <div className={`scene pixel-box ${shaking ? 'shake' : ''}`} data-tut="scene">
-          <div className="scene-frame">
+        <div ref={sceneBox.ref} className={`scene pixel-box ${shaking ? 'shake' : ''}`} data-tut="scene">
+          <div className="scene-frame" style={sceneBox.size ? { width: sceneBox.size.w, height: sceneBox.size.h } : undefined}>
             <Scene
               activity={activity}
               tables={tables}
